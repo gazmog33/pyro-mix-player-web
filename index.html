@@ -156,6 +156,31 @@ input[type=range].vol{width:130px;accent-color:var(--acc);height:36px}
 .stickybar .sinfo{color:var(--dim);font-size:12.5px;min-width:0;flex:1;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:640px){.stickybar .sinfo{display:none}.wave{height:72px}}
 .empty{border:1px dashed #34344c;border-radius:14px;padding:22px;text-align:center;color:var(--dim);font-size:14px;line-height:1.6}
+/* Apple Music */
+.apple{background:linear-gradient(180deg,#24141d,var(--panel));border:1px solid #4a2438;border-radius:var(--radius);padding:16px;margin-top:26px}
+.apple-head{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;justify-content:space-between}
+.apple h2{margin:0}
+.apple .status{font-size:12.5px;font-weight:750;color:#ffb3c8;background:#331726;border:1px solid #5c2a42;border-radius:999px;padding:6px 12px}
+.apple .status.ok{color:#b7f4d8;background:#123528;border-color:#1f5c44}
+.apple-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
+@media(min-width:760px){.apple-grid{grid-template-columns:1fr auto auto}}
+.apple input[type=password],.apple input[type=search],.apple select{background:#10101a;border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:15px;min-height:46px;width:100%}
+.apple-search{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
+@media(min-width:760px){.apple-search{grid-template-columns:1fr 170px auto}}
+.apple-limits{background:#171019;border:1px solid #3d2434;border-radius:12px;padding:12px 14px;color:var(--dim);font-size:13px;line-height:1.6;margin-top:12px}
+.apple-limits b{color:var(--txt)}
+.apple details{margin-top:12px;color:var(--dim);font-size:13.5px;line-height:1.65}
+.apple summary{cursor:pointer;color:var(--txt);font-weight:750;min-height:38px;display:flex;align-items:center}
+.apple-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:14px}
+.apple-card{display:flex;gap:11px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:11px;min-width:0}
+.apple-card img,.qart{width:58px;height:58px;flex:0 0 58px;border-radius:10px;object-fit:cover;background:#23233a}
+.qart{width:44px;height:44px;flex-basis:44px;border-radius:8px}
+.apple-card .atitle{font-weight:750;font-size:14.5px;line-height:1.3}
+.apple-card .ameta{color:var(--dim);font-size:12.5px;line-height:1.45;margin-top:2px}
+.apple-card .abtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.apple-now{display:none;margin-top:12px;background:#10101a;border:1px solid #3d2434;border-radius:12px;padding:11px 14px;font-size:14px;line-height:1.5}
+.apple-now.show{display:block}
+.apple-now .actions{margin-top:9px}
 </style>
 </head>
 <body>
@@ -164,6 +189,7 @@ input[type=range].vol{width:130px;accent-color:var(--acc);height:36px}
   <div class="lede"><b>Pyro-style auto DJ.</b> Add your songs — each one is analysed on this device for BPM, key and energy, then mixed into the next on the bar, beat-matched, with the bass swapped like a real DJ. Demo songs are loaded so you can press play right now.</div>
   <div class="actions">
    <button class="btn primary" id="addBtn">＋ Add songs</button>
+   <button class="btn" id="appleJumpBtn">Apple Music</button>
    <button class="btn" id="demoBtn">Demo songs</button>
   </div>
  </div>
@@ -218,6 +244,53 @@ input[type=range].vol{width:130px;accent-color:var(--acc);height:36px}
   </div>
  </section>
 
+ <section class="apple" id="applePanel" aria-label="Apple Music">
+  <div class="apple-head">
+   <div>
+    <h2>Apple Music</h2>
+    <p class="sub" style="margin:4px 0 0">Search the Apple Music catalog, drop 30-second previews into the mix queue with full BPM/key analysis, transitions and DSPs — or play full songs through MusicKit with your subscription.</p>
+   </div>
+   <span class="status" id="appleStatus">Not connected — paste a MusicKit developer token</span>
+  </div>
+
+  <div class="apple-grid">
+   <input type="password" id="appleToken" placeholder="Paste MusicKit developer token (kept in memory only, never uploaded)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="MusicKit developer token">
+   <button class="btn primary" id="appleConnectBtn">Connect token</button>
+   <button class="btn" id="appleAuthBtn" disabled>Sign in with Apple ID</button>
+  </div>
+  <div class="actions" style="margin-top:9px">
+   <button class="btn small" id="appleClearTokenBtn">Clear token</button>
+   <button class="btn small" id="appleSignOutBtn" disabled>Sign out</button>
+  </div>
+
+  <div class="apple-search">
+   <input type="search" id="appleSearchInput" placeholder="Search Apple Music… artist, song or playlist" aria-label="Search Apple Music" disabled>
+   <select id="appleSearchType" aria-label="Search type" disabled>
+    <option value="songs,playlists">Songs + playlists</option>
+    <option value="songs">Songs only</option>
+    <option value="playlists">Playlists only</option>
+   </select>
+   <button class="btn primary" id="appleSearchBtn" disabled>Search</button>
+  </div>
+
+  <div class="apple-now" id="appleNow" role="status"></div>
+  <div class="apple-results" id="appleResults"></div>
+
+  <div class="apple-limits"><b>Honest limits, straight up:</b> Apple Music full songs are DRM-protected. A web page cannot read their audio, so there is <b>no BPM/key detection, no beat-matching, and no FR911 / AZ8440 / .eel DSP</b> on a full Apple Music stream — anyone claiming otherwise in a browser is faking it. Moving between a full Apple Music song and your mix uses a timed volume crossfade with an echo tail on the local side. The <b>30-second previews and your own files</b> are real audio, so those get the full treatment: analysis, perfect bar-matched transitions, and every DSP.</div>
+
+  <details>
+   <summary>How do I get a MusicKit developer token?</summary>
+   <ol>
+    <li>You need an <b>Apple Developer Program</b> membership (paid, yearly) — Apple does not hand out MusicKit tokens without one, and this page cannot create one for you.</li>
+    <li>In your Apple Developer account, under Certificates, Identifiers &amp; Profiles, create a <b>Media ID</b> with MusicKit enabled.</li>
+    <li>Create a <b>MusicKit private key</b> (.p8 file) and note its Key ID and your Team ID. Keep the .p8 private — never paste it here.</li>
+    <li>Generate a <b>developer token</b>: a JWT signed with that key (ES256, your Team ID as issuer, Key ID in the header). Apple caps token lifetime at 6 months, so you will need to regenerate it periodically.</li>
+    <li>Paste the finished token above and tap <b>Connect token</b>, then <b>Sign in with Apple ID</b>. Catalog search works with the token alone; full-song playback also needs an active Apple Music subscription on the signed-in account.</li>
+   </ol>
+   <p>Your token stays in this page's memory only — it is not saved to storage and not sent anywhere except Apple. Refreshing the page clears it, so you will paste it again next session. Without a token, everything else in Pyro keeps working exactly as before.</p>
+  </details>
+ </section>
+
  <h2>Queue <span id="queueCount" style="color:var(--dim);font-size:14px"></span></h2>
  <p class="sub">Every song shows its BPM and key (with Camelot code). The dot between songs tells you how clean the mix will be. Reorder with the arrows — compatibility updates live.</p>
  <div class="actions" style="margin-bottom:12px">
@@ -242,7 +315,7 @@ input[type=range].vol{width:130px;accent-color:var(--acc);height:36px}
  <p class="sub">Eight separate sound processors on the master output — Philips FR911, Philips AZ8440, and all six .eel DSPs. Each one is its own card, editable on its own, and everything starts <b style="color:var(--txt)">OFF</b> so the mix is clean until you switch one in. Stack them if you like; switching is click-free.</p>
  <div class="dsp-grid" id="dspGrid"></div>
 
- <div class="note"><b>Adding your music:</b> tap <b>Add songs</b> and pick audio files from the Files app (MP3, M4A, WAV and friends), or drag files onto the page. Songs from the Apple Music library can't be opened by a web page — that's an Apple restriction, not a missing button — so use files you own. Analysis and mixing all happen on this device; nothing is uploaded. On older iPhones, keep the page in front while it plays.</div>
+ <div class="note"><b>Adding your music:</b> tap <b>Add songs</b> and pick audio files from the Files app (MP3, M4A, WAV and friends), drag files onto the page, or use the <b>Apple Music</b> panel above with your own MusicKit developer token — previews join the mix queue fully analysed, full songs play through MusicKit with a timed crossfade (Apple's DRM means no beat-matching or DSP on the full stream). Analysis and mixing happen on this device; nothing is uploaded. On older iPhones, keep the page in front while it plays.</div>
 </div>
 
 <div class="stickybar" id="stickybar">
@@ -898,6 +971,10 @@ function resetDeckFx(deck,whenCtx){
  deck.filter.Q.setTargetAtTime(0.7,t,0.08);
 }
 function play(){
+ if(typeof apple!=="undefined"&&apple.playingFull){
+  toast("Apple Music is playing full — use “Crossfade back to the mix” in the Apple Music panel");
+  return;
+ }
  ensureCtx();
  if(actx.state==="suspended")actx.resume();
  var track=state.tracks[state.current];
@@ -985,6 +1062,10 @@ function curveGains(preset,t){
  return[outG,inG];
 }
 function startTransition(manual){
+ if(typeof apple!=="undefined"&&apple.playingFull){
+  toast("Apple Music full playback is on — crossfade back to the mix first");
+  return;
+ }
  ensureCtx();
  if(actx.state==="suspended")actx.resume();
  if(state.transitioning){toast("Already mixing — let it land");return;}
@@ -1186,6 +1267,7 @@ function badgesHtml(track){
  return '<span class="badge bpm">'+track.bpm.toFixed(track.bpm%1?1:0)+' BPM</span>'+
   '<span class="badge key">'+esc(track.key.name)+' · '+track.key.camelot+'</span>'+
   '<span class="badge energy">'+energyLabel(track.energy)+' energy</span>'+
+  (track.source==="apple-preview"?'<span class="badge" style="color:#ffb3c8">Apple Music preview · full mix + DSP</span>':"")+
   (track.ready?"":'<span class="badge">loading…</span>');
 }
 function drawWave(canvas,track){
@@ -1246,9 +1328,11 @@ function renderQueue(){
   var cls=i===state.current?" current":(i===nextIndex(state.current)&&state.tracks.length>1?" nextup":"");
   html+='<div class="qrow'+cls+'" draggable="true" data-idx="'+i+'">'
    +'<div class="qnum">'+(i+1)+'</div>'
-   +'<div><div class="qtitle">'+esc(track.title)+(i===state.current&&state.started?' <span style="color:var(--acc)">●</span>':"")+'</div>'
+   +'<div style="display:flex;gap:10px;min-width:0">'
+   +(track.artwork?'<img class="qart" src="'+esc(track.artwork)+'" alt="" loading="lazy">':"")
+   +'<div style="min-width:0"><div class="qtitle">'+esc(track.title)+(i===state.current&&state.started?' <span style="color:var(--acc)">●</span>':"")+'</div>'
    +'<div class="qmeta">'+esc(track.artist)+' · '+fmtTime(track.duration)+'</div>'
-   +'<div class="qbadges">'+badgesHtml(track)+'</div></div>'
+   +'<div class="qbadges">'+badgesHtml(track)+'</div></div></div>'
    +'<div class="qbtns">'
    +'<button class="iconbtn" data-act="play" data-i="'+i+'" aria-label="Play '+esc(track.title)+'">▶</button>'
    +'<button class="iconbtn" data-act="up" data-i="'+i+'" aria-label="Move up">↑</button>'
@@ -1394,6 +1478,357 @@ function frame(){
   xf.value=state.active==="A"?0:1000;
  }
 }
+
+/* ================= Apple Music (MusicKit JS) =================
+   Honest split: 30-second previews are real audio files, so they are
+   fetched, decoded, analysed and mixed exactly like local files (full
+   transitions + DSP). Full songs are DRM streams inside MusicKit — the
+   page never sees their audio, so no analysis/beatmatch/DSP is possible;
+   moving to/from them is a timed volume crossfade with a local echo tail.
+   The developer token lives in memory only: never stored, never sent
+   anywhere except Apple (via MusicKit itself). */
+var apple={music:null,configuredToken:null,connected:false,authorized:false,
+ songs:[],playlists:[],playingFull:false,fullLabel:"",busy:false,fadeTimer:null};
+function appleStatus(msg,ok){
+ var el=$("appleStatus");el.textContent=msg;
+ el.className="status"+(ok?" ok":"");
+}
+function appleArtwork(attr,size){
+ if(!attr||!attr.artwork||!attr.artwork.url)return"";
+ return attr.artwork.url.replace("{w}",size||200).replace("{h}",size||200);
+}
+function loadMusicKit(){
+ return new Promise(function(resolve,reject){
+  if(window.MusicKit){resolve(window.MusicKit);return;}
+  var done=false;
+  function ok(){if(!done&&window.MusicKit){done=true;resolve(window.MusicKit);}}
+  document.addEventListener("musickitloaded",ok);
+  var s=document.createElement("script");
+  s.src="https://js-cdn.music.apple.com/musickit/v3/musickit.js";
+  s.onload=function(){setTimeout(ok,60);};
+  s.onerror=function(){if(!done){done=true;reject(new Error("MusicKit could not be loaded — check the connection and try again."));}};
+  document.head.appendChild(s);
+  setTimeout(function(){if(!done){done=true;reject(new Error("MusicKit took too long to load — check the connection and try again."));}},20000);
+ });
+}
+function appleSetConnectedUI(){
+ $("appleAuthBtn").disabled=!apple.connected;
+ $("appleSearchInput").disabled=!apple.connected;
+ $("appleSearchType").disabled=!apple.connected;
+ $("appleSearchBtn").disabled=!apple.connected;
+ $("appleSignOutBtn").disabled=!apple.authorized;
+ $("appleAuthBtn").textContent=apple.authorized?"Signed in ✓":"Sign in with Apple ID";
+}
+function appleConnect(){
+ var token=$("appleToken").value.trim();
+ if(!token){toast("Paste your MusicKit developer token first — the how-to is under the panel");return;}
+ if(token.split(".").length!==3){toast("That doesn't look like a developer token (a JWT has three dot-separated parts)");return;}
+ if(apple.configuredToken&&apple.configuredToken!==token){
+  toast("MusicKit is already configured with another token — refresh the page to switch tokens");
+  return;
+ }
+ appleStatus("Loading MusicKit…");
+ loadMusicKit().then(function(MusicKit){
+  if(apple.music&&apple.configuredToken===token)return apple.music;
+  return Promise.resolve(MusicKit.configure({
+   developerToken:token,
+   app:{name:"Pyro Mix Player",build:"1.0"}
+  })).then(function(){
+   apple.music=MusicKit.getInstance();
+   apple.configuredToken=token;
+   return apple.music;
+  });
+ }).then(function(music){
+  apple.connected=true;
+  apple.authorized=!!music.isAuthorized;
+  appleSetConnectedUI();
+  appleStatus(apple.authorized?"Connected · signed in — search away":"Connected · search works now, sign in for full songs",true);
+  toast("Apple Music connected — search the catalog");
+  try{
+   music.addEventListener("nowPlayingItemDidChange",function(){
+    var item=music.nowPlayingItem;
+    if(item&&item.attributes)renderAppleNow(item.attributes.name+" — "+(item.attributes.artistName||""));
+   });
+  }catch(e){}
+ }).catch(function(err){
+  apple.connected=false;appleSetConnectedUI();
+  appleStatus("Connection failed — token rejected or MusicKit unreachable");
+  toast("Apple Music: "+(err&&err.message?err.message:"could not connect")+" — check the token hasn't expired (max 6 months)");
+ });
+}
+function appleAuthorize(){
+ if(!apple.music){toast("Connect your token first");return Promise.reject(new Error("not connected"));}
+ if(apple.music.isAuthorized){apple.authorized=true;appleSetConnectedUI();return Promise.resolve();}
+ appleStatus("Opening Apple sign-in…");
+ return apple.music.authorize().then(function(){
+  apple.authorized=true;appleSetConnectedUI();
+  appleStatus("Connected · signed in — full songs unlocked with a subscription",true);
+  toast("Signed in to Apple Music");
+ }).catch(function(err){
+  apple.authorized=false;appleSetConnectedUI();
+  appleStatus("Connected · not signed in");
+  toast("Apple sign-in didn't finish"+(err&&err.message?": "+err.message:""));
+  throw err;
+ });
+}
+function appleSearch(){
+ if(!apple.music){toast("Connect your token first");return;}
+ var term=$("appleSearchInput").value.trim();
+ if(!term){toast("Type an artist, song or playlist to search");return;}
+ appleStatus("Searching Apple Music for “"+term+"”…");
+ $("appleResults").innerHTML='<div class="empty">Searching…</div>';
+ apple.music.api.music("/v1/catalog/{{storefrontId}}/search",{
+  term:term,types:$("appleSearchType").value,limit:24
+ }).then(function(res){
+  var results=(res&&res.data&&res.data.results)||(res&&res.results)||{};
+  apple.songs=(results.songs&&results.songs.data)||[];
+  apple.playlists=(results.playlists&&results.playlists.data)||[];
+  appleStatus("Connected"+(apple.authorized?" · signed in":"")+" · "+apple.songs.length+" songs, "+apple.playlists.length+" playlists",true);
+  renderAppleResults();
+ }).catch(function(err){
+  $("appleResults").innerHTML='<div class="empty">Search failed. The token may be expired or invalid — developer tokens last at most 6 months.</div>';
+  appleStatus("Search failed — check the token");
+  toast("Apple Music search failed"+(err&&err.message?": "+err.message:""));
+ });
+}
+function renderAppleResults(){
+ var html="";
+ apple.songs.forEach(function(song,i){
+  var a=song.attributes||{};
+  var hasPreview=!!(a.previews&&a.previews.length&&a.previews[0].url);
+  html+='<div class="apple-card">'
+   +(appleArtwork(a,160)?'<img src="'+esc(appleArtwork(a,160))+'" alt="" loading="lazy">':"")
+   +'<div style="min-width:0"><div class="atitle">'+esc(a.name||"Untitled")+'</div>'
+   +'<div class="ameta">'+esc(a.artistName||"")+(a.albumName?" · "+esc(a.albumName):"")
+   +(a.durationInMillis?" · "+fmtTime(a.durationInMillis/1000):"")+'</div>'
+   +'<div class="abtns">'
+   +(hasPreview?'<button class="btn small primary" data-apple-preview="'+i+'">＋ Preview to mix queue</button>'
+                :'<button class="btn small" disabled>No preview</button>')
+   +'<button class="btn small" data-apple-full="'+i+'">▶ Full song</button>'
+   +'</div></div></div>';
+ });
+ apple.playlists.forEach(function(pl,i){
+  var a=pl.attributes||{};
+  html+='<div class="apple-card">'
+   +(appleArtwork(a,160)?'<img src="'+esc(appleArtwork(a,160))+'" alt="" loading="lazy">':"")
+   +'<div style="min-width:0"><div class="atitle">'+esc(a.name||"Playlist")+'</div>'
+   +'<div class="ameta">Playlist'+(a.curatorName?" · "+esc(a.curatorName):"")
+   +(a.trackCount?" · "+a.trackCount+" songs":"")+'</div>'
+   +'<div class="abtns">'
+   +'<button class="btn small primary" data-apple-pl-previews="'+i+'">＋ Previews to mix queue</button>'
+   +'<button class="btn small" data-apple-pl-full="'+i+'">▶ Play playlist full</button>'
+   +'</div></div></div>';
+ });
+ $("appleResults").innerHTML=html||'<div class="empty">No results — try another search.</div>';
+}
+function decodeAudio(arrayBuffer){
+ return new Promise(function(resolve,reject){
+  var settled=false;
+  function ok(buf){if(!settled){settled=true;resolve(buf);}}
+  function bad(e){if(!settled){settled=true;reject(e||new Error("decode failed"));}}
+  try{
+   var pr=actx.decodeAudioData(arrayBuffer,ok,bad);
+   if(pr&&pr.catch)pr.catch(function(){});
+  }catch(e){bad(e);}
+ });
+}
+function addApplePreview(song){
+ var a=song.attributes||{};
+ if(!(a.previews&&a.previews.length&&a.previews[0].url))
+  return Promise.reject(new Error("no preview for "+(a.name||"that song")));
+ var dupe=state.tracks.some(function(t){return t.appleId===song.id&&t.source==="apple-preview";});
+ if(dupe)return Promise.reject(new Error("“"+(a.name||"That song")+"” preview is already in the queue"));
+ ensureCtx();
+ return fetch(a.previews[0].url).then(function(r){
+  if(!r.ok)throw new Error("preview download failed ("+r.status+")");
+  return r.arrayBuffer();
+ }).then(decodeAudio).then(function(buffer){
+  var an=analyseBuffer(buffer);
+  var track=makeTrack({title:a.name||"Apple Music preview",
+   artist:(a.artistName||"Apple Music")+" · 30s preview",
+   bpm:an.bpm,key:an.key,duration:buffer.duration,energy:an.energy,vocal:an.vocal,
+   rmsDb:an.rmsDb,downbeat:an.downbeat,buffer:buffer,ready:true,isDemo:false,
+   peaks:computePeaks(buffer,240,1),hue:(state.uid*47)%360,
+   artwork:appleArtwork(a,200),appleId:song.id,source:"apple-preview"});
+  state.tracks.push(track);
+  return track;
+ });
+}
+function applePreviewToQueue(song){
+ if(apple.busy)return;
+ apple.busy=true;
+ toast("Fetching preview and analysing BPM + key…");
+ addApplePreview(song).then(function(track){
+  apple.busy=false;
+  if(state.smart)organizeQueue(true);
+  renderAll();
+  toast("Added “"+track.title+"” · "+track.bpm.toFixed(0)+" BPM · "+track.key.name+" "+track.key.camelot+" — mixes and DSPs fully apply");
+ }).catch(function(err){
+  apple.busy=false;
+  toast("Couldn't add preview: "+(err&&err.message?err.message:"unknown error"));
+ });
+}
+function applePlaylistPreviews(pl){
+ if(apple.busy||!apple.music)return;
+ var a=pl.attributes||{};
+ apple.busy=true;
+ appleStatus("Loading playlist tracks…");
+ apple.music.api.music("/v1/catalog/{{storefrontId}}/playlists/"+pl.id+"/tracks",{limit:25})
+ .then(function(res){
+  var tracks=(res&&res.data&&res.data.data)||(res&&res.data)||[];
+  tracks=tracks.filter(function(t){return t.attributes&&t.attributes.previews&&t.attributes.previews.length;}).slice(0,12);
+  if(!tracks.length)throw new Error("no previews available in that playlist");
+  var added=0,skipped=0,chain=Promise.resolve();
+  tracks.forEach(function(t,idx){
+   chain=chain.then(function(){
+    appleStatus("Adding previews "+(idx+1)+" / "+tracks.length+" — analysing BPM + key…");
+    return addApplePreview(t).then(function(){added++;renderAll();},
+     function(){skipped++;});
+   });
+  });
+  return chain.then(function(){return{added:added,skipped:skipped};});
+ }).then(function(r){
+  apple.busy=false;
+  if(state.smart)organizeQueue(true);
+  renderAll();
+  appleStatus("Connected"+(apple.authorized?" · signed in":""),true);
+  toast("Playlist “"+(a.name||"")+"”: "+r.added+" previews added to the mix queue"+(r.skipped?" · "+r.skipped+" skipped":""));
+ }).catch(function(err){
+  apple.busy=false;
+  appleStatus("Playlist load failed");
+  toast("Couldn't load playlist previews: "+(err&&err.message?err.message:"unknown error"));
+ });
+}
+function masterTargetGain(){return Math.pow($("masterVol").value/100,1.4)*1.1;}
+function fadeMasterTo(value,seconds){
+ if(!masterGain)return;
+ var now=actx.currentTime;
+ masterGain.gain.cancelScheduledValues(now);
+ masterGain.gain.setValueAtTime(masterGain.gain.value,now);
+ masterGain.gain.linearRampToValueAtTime(value,now+seconds);
+}
+function rampAppleVolume(to,seconds,done){
+ if(!apple.music)return;
+ clearInterval(apple.fadeTimer);
+ var from=typeof apple.music.volume==="number"?apple.music.volume:0.9;
+ var steps=Math.max(1,Math.round(seconds*10)),step=0;
+ apple.fadeTimer=setInterval(function(){
+  step++;
+  try{apple.music.volume=clamp(from+(to-from)*(step/steps),0,1);}catch(e){}
+  if(step>=steps){clearInterval(apple.fadeTimer);apple.fadeTimer=null;if(done)done();}
+ },100);
+}
+function renderAppleNow(label){
+ apple.fullLabel=label||apple.fullLabel;
+ var el=$("appleNow");
+ if(!apple.playingFull){el.className="apple-now";el.innerHTML="";return;}
+ el.className="apple-now show";
+ el.innerHTML="<b>Apple Music full playback:</b> "+esc(apple.fullLabel)
+  +'<div style="color:var(--dim);font-size:12.5px;margin-top:3px">DRM stream — timed crossfade only, no beat-match or DSP on this side. Previews and files in the queue keep full mixing.</div>'
+  +'<div class="actions"><button class="btn small primary" id="appleReturnBtn">Crossfade back to the mix</button>'
+  +'<button class="btn small" id="appleStopBtn">Stop Apple Music</button></div>';
+}
+function applePlayFull(descriptor,label){
+ if(state.transitioning){toast("A mix is landing — let it finish, then start Apple Music");return;}
+ appleAuthorize().then(function(){
+  var localWasPlaying=state.playing&&state.started&&actx;
+  if(localWasPlaying){
+   // echo tail on the local side while it fades under the Apple stream
+   var deck=decks[state.active];
+   if(deck&&deck.echoSend){
+    deck.echoDelay.delayTime.setTargetAtTime((60/state.tracks[state.current].bpm)*0.75,actx.currentTime,0.05);
+    deck.echoFb.gain.setTargetAtTime(0.45,actx.currentTime,0.05);
+    deck.echoSend.gain.cancelScheduledValues(actx.currentTime);
+    deck.echoSend.gain.setTargetAtTime(0.75,actx.currentTime,0.25);
+   }
+   fadeMasterTo(0,5);
+  }
+  try{apple.music.volume=localWasPlaying?0:0.9;}catch(e){}
+  return apple.music.setQueue(descriptor).then(function(){
+   return apple.music.play();
+  }).then(function(){
+   apple.playingFull=true;
+   renderAppleNow(label);
+   if(localWasPlaying){
+    rampAppleVolume(0.9,5);
+    setTimeout(function(){
+     if(apple.playingFull&&state.playing){
+      pause(); // freeze the local decks; master restored for the return fade
+      if(masterGain)masterGain.gain.setValueAtTime(masterTargetGain(),actx.currentTime);
+      var d=decks[state.active];
+      if(d)d.echoSend.gain.setTargetAtTime(0,actx.currentTime,0.1);
+     }
+    },5300);
+    toast("Crossfading to Apple Music — timed fade, echo tail on the mix side");
+   }else{
+    toast("Playing full song via Apple Music");
+   }
+  });
+ }).catch(function(err){
+  if(err&&err.message&&err.message!=="not connected")
+   toast("Apple Music playback failed: "+err.message+" — full songs need a subscription");
+ });
+}
+function appleReturnToMix(){
+ if(!apple.music)return;
+ rampAppleVolume(0,4,function(){
+  try{apple.music.pause();}catch(e){}
+  try{apple.music.volume=0.9;}catch(e){}
+  apple.playingFull=false;renderAppleNow("");
+  ensureCtx();
+  if(masterGain)masterGain.gain.setValueAtTime(0,actx.currentTime);
+  play();
+  fadeMasterTo(masterTargetGain(),4);
+  toast("Crossfading back to the mix — full transitions and DSPs again");
+ });
+}
+function appleStop(){
+ if(!apple.music)return;
+ clearInterval(apple.fadeTimer);apple.fadeTimer=null;
+ try{apple.music.pause();}catch(e){}
+ try{apple.music.volume=0.9;}catch(e){}
+ apple.playingFull=false;renderAppleNow("");
+ if(masterGain&&actx)masterGain.gain.setValueAtTime(masterTargetGain(),actx.currentTime);
+ toast("Apple Music stopped");
+}
+$("appleJumpBtn").addEventListener("click",function(){
+ $("applePanel").scrollIntoView({behavior:"smooth",block:"start"});
+});
+$("appleConnectBtn").addEventListener("click",appleConnect);
+$("appleToken").addEventListener("keydown",function(e){if(e.key==="Enter")appleConnect();});
+$("appleAuthBtn").addEventListener("click",function(){appleAuthorize().catch(function(){});});
+$("appleSignOutBtn").addEventListener("click",function(){
+ if(!apple.music)return;
+ Promise.resolve(apple.music.unauthorize()).then(function(){
+  apple.authorized=false;appleSetConnectedUI();
+  appleStatus("Connected · signed out — search still works, full songs need sign-in");
+  toast("Signed out of Apple Music");
+ }).catch(function(){toast("Sign-out didn't finish");});
+});
+$("appleClearTokenBtn").addEventListener("click",function(){
+ $("appleToken").value="";
+ toast(apple.connected?"Token field cleared — MusicKit stays configured until you refresh the page":"Token cleared");
+});
+$("appleSearchBtn").addEventListener("click",appleSearch);
+$("appleSearchInput").addEventListener("keydown",function(e){if(e.key==="Enter")appleSearch();});
+$("appleResults").addEventListener("click",function(e){
+ var b=e.target.closest?e.target.closest("button"):null;if(!b)return;
+ if(b.hasAttribute("data-apple-preview"))
+  applePreviewToQueue(apple.songs[parseInt(b.getAttribute("data-apple-preview"),10)]);
+ else if(b.hasAttribute("data-apple-full")){
+  var song=apple.songs[parseInt(b.getAttribute("data-apple-full"),10)];
+  if(song)applePlayFull({song:song.id},(song.attributes.name||"Song")+" — "+(song.attributes.artistName||""));
+ }else if(b.hasAttribute("data-apple-pl-previews"))
+  applePlaylistPreviews(apple.playlists[parseInt(b.getAttribute("data-apple-pl-previews"),10)]);
+ else if(b.hasAttribute("data-apple-pl-full")){
+  var pl=apple.playlists[parseInt(b.getAttribute("data-apple-pl-full"),10)];
+  if(pl)applePlayFull({playlist:pl.id},(pl.attributes.name||"Playlist")+" (playlist)");
+ }
+});
+$("appleNow").addEventListener("click",function(e){
+ if(e.target.id==="appleReturnBtn")appleReturnToMix();
+ else if(e.target.id==="appleStopBtn")appleStop();
+});
 
 /* ================= events ================= */
 $("addBtn").addEventListener("click",function(){$("fileInput").click();});
