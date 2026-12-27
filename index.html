@@ -47,6 +47,9 @@ h2{font-size:17px;margin:26px 0 4px;letter-spacing:.01em}
 .badges{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .badge{font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:750;background:#23233a;border:1px solid var(--line);border-radius:999px;padding:4px 10px}
 .badge.bpm{color:#ffd9c9}.badge.key{color:#bdeffb}.badge.energy{color:#ffe9b0}
+.badge.beat-on{color:#b7f4d8;border-color:#1f5c44}
+.badge.beat-off{color:#ffd7de;border-color:#7a2b3d;background:#33141d}
+.badge.downbeat{color:#cfc9ec}
 .wave{position:relative;height:84px;background:#0d0d16;border:1px solid #222236;border-radius:12px;overflow:hidden;cursor:pointer}
 .wave canvas{position:absolute;inset:0;width:100%;height:100%}
 .playhead{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.8);left:0;pointer-events:none}
@@ -186,11 +189,10 @@ input[type=range].vol{width:130px;accent-color:var(--acc);height:36px}
 <body>
 <div class="wrap">
  <div class="topbar">
-  <div class="lede"><b>Pyro-style auto DJ.</b> Add your songs — each one is analysed on this device for BPM, key and energy, then mixed into the next on the bar, beat-matched, with the bass swapped like a real DJ. Demo songs are loaded so you can press play right now.</div>
+  <div class="lede"><b>Pyro-style auto DJ.</b> Add your songs — each one is analysed on this device for BPM, key and energy, then mixed into the next on the bar, beat-matched, with the bass swapped like a real DJ. Timing is checked across up to the first 90 seconds: if no confident beat is found, beat-matching is labelled <b>OFF</b> and that song crossfades plainly instead of forcing a mix.</div>
   <div class="actions">
    <button class="btn primary" id="addBtn">＋ Add songs</button>
    <button class="btn" id="appleJumpBtn">Apple Music</button>
-   <button class="btn" id="demoBtn">Demo songs</button>
   </div>
  </div>
  <input type="file" id="fileInput" accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg" multiple hidden>
@@ -219,14 +221,14 @@ input[type=range].vol{width:130px;accent-color:var(--acc);height:36px}
    <div class="now">Now: <b id="nowTitle">—</b> <span id="nowBadges"></span></div>
    <div class="next">Up next: <b id="nextTitle" style="color:var(--txt)">—</b> <span id="nextBadges"></span></div>
   </div>
-  <div class="countdown" id="countdown">Press play — the first mix lands on the bar.</div>
+  <div class="countdown" id="countdown">Add songs or connect Apple Music to start.</div>
   <div class="progress"><i id="mixProgress"></i></div>
   <div class="xfade"><span>A</span><input type="range" id="xfade" min="0" max="1000" value="0" aria-label="Crossfader"><span>B</span></div>
   <div class="beats" id="beats"><i></i><i></i><i></i><i></i></div>
   <div class="transport">
    <button class="tbtn" id="prevBtn" aria-label="Previous / restart">⏮</button>
    <button class="tbtn playbtn" id="playBtn" aria-label="Play or pause">▶</button>
-   <button class="mixbtn" id="mixBtn">MIX NOW<small>perfect transition on the next bar</small></button>
+   <button class="mixbtn" id="mixBtn">MIX NOW<small id="mixBtnSub">perfect transition on the next bar</small></button>
    <button class="tbtn" id="nextBtn" aria-label="Mixed skip to next">⏭</button>
   </div>
   <div class="controls">
@@ -276,7 +278,7 @@ input[type=range].vol{width:130px;accent-color:var(--acc);height:36px}
   <div class="apple-now" id="appleNow" role="status"></div>
   <div class="apple-results" id="appleResults"></div>
 
-  <div class="apple-limits"><b>Honest limits, straight up:</b> Apple Music full songs are DRM-protected. A web page cannot read their audio, so there is <b>no BPM/key detection, no beat-matching, and no FR911 / AZ8440 / .eel DSP</b> on a full Apple Music stream — anyone claiming otherwise in a browser is faking it. Moving between a full Apple Music song and your mix uses a timed volume crossfade with an echo tail on the local side. The <b>30-second previews and your own files</b> are real audio, so those get the full treatment: analysis, perfect bar-matched transitions, and every DSP.</div>
+  <div class="apple-limits"><b>Honest limits, straight up:</b> Apple Music full songs are DRM-protected. A web page cannot read their audio, so there is <b>no BPM/key detection, no beat-matching, and no FR911 / AZ8440 / .eel DSP</b> on a full Apple Music stream — anyone claiming otherwise in a browser is faking it. Moving between a full Apple Music song and your mix uses a timed volume crossfade with an echo tail on the local side. The <b>30-second previews and your own files</b> are real audio, so those get the full treatment: analysis, bar-matched transitions, and every DSP — unless beat confidence in the checked window is low, in which case beat-matching is labelled OFF and that song crossfades plainly instead of forcing a mix.</div>
 
   <details>
    <summary>How do I get a MusicKit developer token?</summary>
@@ -292,17 +294,17 @@ input[type=range].vol{width:130px;accent-color:var(--acc);height:36px}
  </section>
 
  <h2>Queue <span id="queueCount" style="color:var(--dim);font-size:14px"></span></h2>
- <p class="sub">Every song shows its BPM and key (with Camelot code). The dot between songs tells you how clean the mix will be. Reorder with the arrows — compatibility updates live.</p>
+ <p class="sub">Every song shows its BPM and key (with Camelot code), plus its beat confidence from up to the first 90 seconds. Low confidence means beat-matching is <b style="color:var(--txt)">OFF</b> for that song — plain crossfade, no forced transition. Downbeat confidence is shown for ranking only; it never switches beat-matching on or off. The dot between songs tells you how clean the mix will be. Reorder with the arrows — compatibility updates live.</p>
  <div class="actions" style="margin-bottom:12px">
   <button class="btn primary" id="organizeBtn">✦ Organize for best playback</button>
   <button class="btn" id="sortBpmBtn">Sort by BPM</button>
   <button class="btn" id="sortKeyBtn">Sort by key (Camelot)</button>
-  <button class="btn" id="clearBtn">Clear my songs</button>
+  <button class="btn" id="clearBtn">Clear queue</button>
  </div>
  <div class="queue" id="queueList"></div>
 
  <h2>Transition library <span id="presetCount" style="color:var(--dim);font-size:14px"></span></h2>
- <p class="sub">Over a hundred real, different mixes — different lengths, curves, bass-swap timing, filter sweeps, echo throws, rolls, brakes and cuts. <b style="color:var(--txt)">Auto</b> picks the best one for each song pair from the BPM gap, key match, energy and vocals, and never repeats the same one twice in a row. Tap any transition to make it your pick, star your favourites.</p>
+ <p class="sub">Over a hundred real, different mixes — different lengths, curves, bass-swap timing, filter sweeps, echo throws, rolls, brakes and cuts. <b style="color:var(--txt)">Auto</b> picks the best one for each song pair from the BPM gap, key match, energy and vocals, and never repeats the same one twice in a row. One honest exception: if either song has low beat confidence in its first 90 seconds, beat-matching is off and the pair gets a plain crossfade instead of a forced transition. Tap any transition to make it your pick, star your favourites.</p>
  <div class="preset-tools">
   <input class="search" id="presetSearch" type="search" placeholder="Search transitions… (echo, brake, vocal, drop)">
   <button class="btn" id="randomPresetBtn">🎲 Surprise me</button>
@@ -320,7 +322,7 @@ input[type=range].vol{width:130px;accent-color:var(--acc);height:36px}
 
 <div class="stickybar" id="stickybar">
  <button class="splay" id="stickyPlay" aria-label="Play or pause from bottom bar">▶</button>
- <div class="sinfo" id="stickyInfo">Demo songs ready</div>
+ <div class="sinfo" id="stickyInfo">Add songs to start</div>
  <button class="smix" id="stickyMix">MIX NOW →</button>
 </div>
 <div id="dropOverlay">Drop songs to add them to the mix</div>
@@ -361,9 +363,32 @@ function bpmRelation(a,b){
  var score=ap<2?100:ap<4?92:ap<6?80:ap<9?62:ap<13?42:22;
  return{score:score,pct:pct,label:(pct>=0?"+":"")+pct.toFixed(1)+"% BPM"};
 }
+/* Beat confidence is measured over up to the first 90 seconds of a song.
+   Below the threshold there is no confident beat to match, so beat-matching
+   is OFF for that song and it crossfades plainly — never a forced mix.
+   Downbeat confidence is a ranking signal only: it nudges ordering and
+   Auto's preset choice, and never gates beat-matching. */
+var BEAT_CONF_THRESHOLD=0.40;
+function beatConf(track){return track&&track.beatConfidence!=null?track.beatConfidence:0;}
+function beatMatchOn(track){return beatConf(track)>=BEAT_CONF_THRESHOLD;}
+function beatPct(track){return Math.round(beatConf(track)*100)+"%";}
+function plainCrossfadePreset(){
+ return{id:"plain-crossfade",name:"Plain crossfade",cat:"Beat-matching off",
+  curve:"sCurve",barsFactor:1,bassSwapAt:0.5,bassCut:0,filterType:"none",filterDepth:0,
+  echo:0,reverb:0,rollBeats:0,brake:0,spinUp:0,cutPattern:0,vocalDuck:0,
+  tempoMode:"none",introSkip:0,tempoRamp:1,
+  desc:"low beat confidence — plain crossfade, no forced beat-match"};
+}
 function compat(a,b){
  var k=keyRelation(a.key,b.key), t=bpmRelation(a.bpm,b.bpm);
- var score=Math.round(k.score*0.55+t.score*0.45);
+ // downbeat confidence: ranking signal only, a small nudge to the score
+ var downRank=Math.round(((a.downbeatConfidence||0)+(b.downbeatConfidence||0))/2*6);
+ var score=Math.min(100,Math.round(k.score*0.55+t.score*0.45)+downRank);
+ if(!beatMatchOn(a)||!beatMatchOn(b)){
+  return{score:Math.min(score,48),cls:"ok",word:"Beat-matching off — plain crossfade",
+   reason:"low beat confidence in first 90s ("+beatPct(a)+" → "+beatPct(b)+") · no forced transition",
+   key:k,tempo:t,plain:true};
+ }
  var cls=score>=78?"good":score>=55?"ok":"bad";
  var word=score>=90?"Perfect mix":score>=78?"Clean mix":score>=55?"Workable":"Rough — use a cut/echo transition";
  return{score:score,cls:cls,word:word,reason:k.label+" · "+t.label,key:k,tempo:t};
@@ -657,6 +682,9 @@ function nextIndex(from){
 function barDur(track){return 240/track.bpm;}
 function makeTrack(o){
  o.id=state.uid++;o.peaks=o.peaks||[];o.downbeat=o.downbeat||0;
+ if(o.beatConfidence==null)o.beatConfidence=0; // unmeasured = no confident beat
+ if(o.downbeatConfidence==null)o.downbeatConfidence=0; // ranking signal only
+ if(o.beatWindowSec==null)o.beatWindowSec=0;
  o.baseGain=clamp(Math.pow(10,(-16-(o.rmsDb==null?-16:o.rmsDb))/20),0.45,1.7);
  return o;
 }
@@ -682,118 +710,16 @@ function bufferRmsDb(buffer){
  return 20*Math.log10(rms+1e-9);
 }
 
-/* ================= demo songs (synthesized, known BPM/key) ================= */
-var DEMO_SPECS=[
- {title:"Velvet Groove",artist:"Demo · synthesized loop",bpm:96,root:2,mode:"minor",energy:0.48,vocal:0.25,hue:265},
- {title:"Sunset Boulevard",artist:"Demo · synthesized loop",bpm:102,root:5,mode:"major",energy:0.56,vocal:0.35,hue:28},
- {title:"Neon Skyline",artist:"Demo · synthesized loop",bpm:108,root:9,mode:"minor",energy:0.68,vocal:0.3,hue:190},
- {title:"Golden Hour",artist:"Demo · synthesized loop",bpm:114,root:0,mode:"major",energy:0.74,vocal:0.45,hue:45},
- {title:"Electric Meadow",artist:"Demo · synthesized loop",bpm:120,root:4,mode:"minor",energy:0.84,vocal:0.35,hue:150},
- {title:"Solar Wind",artist:"Demo · synthesized loop",bpm:124,root:7,mode:"major",energy:0.9,vocal:0.5,hue:330}
-];
 function midiHz(m){return 440*Math.pow(2,(m-69)/12);}
-function renderDemo(spec,done){
- var OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
- if(!OC){done(null);return;}
- var bars=8,beat=60/spec.bpm,dur=bars*4*beat,sr=44100;
- var ctx=new OC(2,Math.ceil(dur*sr),sr);
- var master=ctx.createGain();master.gain.value=0.8;
- var comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;
- master.connect(comp);comp.connect(ctx.destination);
- var noiseBuf=ctx.createBuffer(1,sr,sr),nd=noiseBuf.getChannelData(0);
- var seed=spec.bpm*7+spec.root;function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
- for(var i=0;i<sr;i++)nd[i]=rnd()*2-1;
- function env(g,t,a,peak,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec);}
- function tone(type,freq,t,durS,peak,pan,slideTo){
-  var o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);
-  if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+Math.min(durS,0.14));
-  env(g,t,0.005,peak,durS);
-  o.connect(g);
-  if(ctx.createStereoPanner){var p=ctx.createStereoPanner();p.pan.value=pan||0;g.connect(p);p.connect(master);}
-  else g.connect(master);
-  o.start(t);o.stop(t+durS+0.1);
- }
- function noise(t,durS,peak,filterType,freq,pan){
-  var s=ctx.createBufferSource();s.buffer=noiseBuf;s.loop=true;
-  var f=ctx.createBiquadFilter();f.type=filterType;f.frequency.value=freq;
-  var g=ctx.createGain();env(g,t,0.002,peak,durS);
-  s.connect(f);f.connect(g);
-  if(ctx.createStereoPanner){var p=ctx.createStereoPanner();p.pan.value=pan||0;g.connect(p);p.connect(master);}
-  else g.connect(master);
-  s.start(t,Math.random());s.stop(t+durS+0.1);
- }
- var rootMidi=45+spec.root; // A2-ish region
- var prog=spec.mode==="minor"?[[0,3,7],[ -4,0,3],[-2,2,5],[-5,-1,2]]:[[0,4,7],[-5,-1,2],[-3,0,4],[-7,-3,0]];
- var bassRoots=spec.mode==="minor"?[0,-4,-2,-5]:[0,-5,-3,-7];
- var penta=spec.mode==="minor"?[12,15,17,19,22,24]:[12,14,16,19,21,24];
- var fourFloor=spec.bpm>=106;
- for(var bar=0;bar<bars;bar++){
-  var bt=bar*4*beat,chord=prog[bar%4],bassRoot=rootMidi-12+bassRoots[bar%4];
-  // pad chord, wide
-  chord.forEach(function(iv,ci){
-   tone("triangle",midiHz(rootMidi+12+iv)*0.999,bt,4*beat,0.055,-0.55);
-   tone("triangle",midiHz(rootMidi+12+iv)*1.001,bt,4*beat,0.055,0.55);
-  });
-  for(var b=0;b<4;b++){
-   var t=bt+b*beat;
-   if(fourFloor||b===0||b===2||(spec.bpm<100&&b===3&&bar%2===1))
-    tone("sine",150,t,0.24,0.85,0,46);                       // kick
-   if(b===1||b===3)noise(t,0.16,0.32,"bandpass",1900,0);     // snare/clap
-   for(var e=0;e<2;e++){
-    var ht=t+e*beat/2;
-    noise(ht,e?0.05:0.09,e?0.10:0.16,"highpass",7500,e?-0.25:0.25); // hats
-    var bassNote=bassRoot+(e&&bar%2?12:0);
-    tone("sine",midiHz(bassNote),ht,beat/2*0.92,0.42,0);     // bass
-    tone("sawtooth",midiHz(bassNote+12),ht,beat/2*0.5,0.05,0);
-   }
-   // arp pluck
-   var arpIv=chord[(b+bar)%3]+24;
-   tone("square",midiHz(rootMidi+arpIv),t+beat/2,0.16,0.045,b%2?0.4:-0.4);
-  }
-  // lead melody on bars 2,4,6,8 (the "vocal" line)
-  if(bar%2===1){
-   var steps=[0,2,4,3,5,4,2,1];
-   steps.forEach(function(s,si){
-    if((si+bar)%5===4)return;
-    tone("triangle",midiHz(rootMidi+penta[s%6]+12),bt+si*beat/2,beat/2*0.9,0.11,0);
-   });
-  }
- }
- var finished=false;
- function finish(buf){if(!finished){finished=true;done(buf);}}
- ctx.oncomplete=function(e){finish(e.renderedBuffer);};
- try{var pr=ctx.startRendering();if(pr&&pr.then)pr.then(finish).catch(function(){finish(null);});}
- catch(err){finish(null);}
-}
-function loadDemos(announce){
- var tracks=DEMO_SPECS.map(function(spec){
-  return makeTrack({title:spec.title,artist:spec.artist,bpm:spec.bpm,key:keyInfo(spec.root,spec.mode),
-   duration:24*240/spec.bpm,energy:spec.energy,vocal:spec.vocal,rmsDb:-17,hue:spec.hue,
-   isDemo:true,buffer:null,loopBars:8,virtualBars:24,ready:false});
- });
- state.tracks=tracks.concat(state.tracks.filter(function(t){return!t.isDemo;}));
- state.current=0;
- renderAll();
- var i=0;
- (function next(){
-  if(i>=tracks.length){if(announce)toast("Demo songs ready — press play, then MIX NOW");return;}
-  var track=tracks[i];
-  renderDemo(DEMO_SPECS[i],function(buf){
-   i++;
-   if(buf){track.buffer=buf;track.ready=true;track.rmsDb=bufferRmsDb(buf);
-    track.baseGain=clamp(Math.pow(10,(-16-track.rmsDb)/20),0.45,1.7);
-    track.peaks=computePeaks(buf,110,3);}
-   renderAll();next();
-  });
- })();
-}
 
 /* ================= analysis of user songs ================= */
 function analyseBuffer(buffer){
  var sr=buffer.sampleRate,ch0=buffer.getChannelData(0);
  var ch1=buffer.numberOfChannels>1?buffer.getChannelData(1):ch0;
  var dur=buffer.duration;
- // onset envelope (lowpassed energy, hop 1024)
+ // onset envelope (lowpassed energy, hop 1024) over up to the first
+ // 90 seconds — that whole window is checked for a confident beat, so a
+ // quiet or ambient intro does not hide a beat that arrives later in it.
  var hop=1024,frames=Math.min(Math.floor(buffer.length/hop),Math.floor(sr*90/hop));
  var env=new Float32Array(frames),lp=0,alpha=1-Math.exp(-2*Math.PI*180/sr);
  for(var f=0;f<frames;f++){
@@ -803,11 +729,12 @@ function analyseBuffer(buffer){
  }
  var onset=new Float32Array(frames);
  for(var f2=1;f2<frames;f2++)onset[f2]=Math.max(0,env[f2]-env[f2-1]);
- var envRate=sr/hop,bestBpm=120,bestScore=-1;
+ var envRate=sr/hop,bestBpm=120,bestScore=-1,autoScores=[];
  for(var bpm=62;bpm<=178;bpm+=0.5){
   var lag=Math.round(envRate*60/bpm),score=0;
   for(var j=lag;j<frames;j++)score+=onset[j]*onset[j-lag];
   score/=Math.max(1,frames-lag);
+  autoScores.push(score);
   var prior=1-0.35*Math.abs(Math.log2(bpm/112)); // gentle preference, keeps hip-hop tempos honest
   if(score*prior>bestScore){bestScore=score*prior;bestBpm=bpm;}
  }
@@ -827,15 +754,124 @@ function analyseBuffer(buffer){
  }
  bestBpm=Math.round(refined*10)/10;
  var beatSec=60/bestBpm,beatPhase=(refPhase/envRate)%beatSec;
- // downbeat: strongest of the 4 beats by low energy
- var downbeat=beatPhase,bestDown=-1;
+ // downbeat: strongest of the 4 beats by low energy, checked over the
+ // same first-90-seconds window. Its confidence (margin over the other
+ // three positions) is a ranking signal only — it never gates mixing.
+ var downbeat=beatPhase,bestDown=-1,downMeans=[];
  for(var k=0;k<4;k++){
   var s2=0,c2=0;
-  for(var t2=beatPhase+k*beatSec;t2<Math.min(dur,60);t2+=4*beatSec){
+  for(var t2=beatPhase+k*beatSec;t2<Math.min(dur,90);t2+=4*beatSec){
    var idx2=Math.floor(t2*envRate);if(idx2<frames){s2+=env[idx2];c2++;}
   }
-  if(c2&&s2/c2>bestDown){bestDown=s2/c2;downbeat=beatPhase+k*beatSec;}
+  var mean2=c2?s2/c2:0;
+  downMeans.push(mean2);
+  if(c2&&mean2>bestDown){bestDown=mean2;downbeat=beatPhase+k*beatSec;}
  }
+ var sortedDown=downMeans.slice().sort(function(x,y){return y-x;});
+ var downMeanAvg=(downMeans[0]+downMeans[1]+downMeans[2]+downMeans[3])/4;
+ var downbeatConfidence=bestDown>0?clamp((0.65*((sortedDown[0]-sortedDown[1])/bestDown)
+  +0.35*((bestDown-downMeanAvg)/bestDown))*2.4,0,1):0;
+ // ---- beat confidence over up to the first 90 seconds ----
+ // Measured on a broadband log-energy onset envelope (kick, snare and hats
+ // all register; a smooth pad or constant noise barely moves it), checked
+ // in windows across the whole first 90s so a beat that arrives after a
+ // quiet intro still counts. Three signals must agree: onsets landing on
+ // the beat grid, the winning tempo standing out in autocorrelation, and
+ // onset energy concentrating at one beat phase. Weak agreement means no
+ // confident beat — beat-matching stays OFF for this song.
+ var analysedSec=frames/envRate;
+ var bbEnv=new Float32Array(frames);
+ for(var bf=0;bf<frames;bf++){
+  var bSum=0,bStart=bf*hop;
+  for(var bi=0;bi<hop;bi+=2){var bv=(ch0[bStart+bi]+ch1[bStart+bi])*0.5;bSum+=bv*bv;}
+  bbEnv[bf]=Math.sqrt(bSum/(hop/2));
+ }
+ var bbOnset=new Float32Array(frames),bbOnsetMean=0;
+ for(var bf2=1;bf2<frames;bf2++){
+  bbOnset[bf2]=Math.max(0,Math.log(bbEnv[bf2]+1e-4)-Math.log(bbEnv[bf2-1]+1e-4));
+  bbOnsetMean+=bbOnset[bf2];
+ }
+ bbOnsetMean/=Math.max(1,frames);
+ var bbPeriod=envRate*60/bestBpm;
+ function bbFold(startSec,endSec){
+  var sF=Math.max(0,Math.floor(startSec*envRate));
+  var eF=Math.min(frames,Math.floor(endSec*envRate));
+  if(eF-sF<envRate*4)return{ratio:0,cov:0};
+  var mean=0,i5;
+  for(i5=sF;i5<eF;i5++)mean+=bbOnset[i5];
+  mean/=Math.max(1,eF-sF);
+  if(mean<=1e-9)return{ratio:0,cov:0};
+  var best={ratio:0,cov:0};
+  for(var ph=0;ph<bbPeriod;ph+=0.5){
+   var sum=0,cnt=0,cov=0;
+   for(var tt=sF+ph;tt<eF;tt+=bbPeriod){
+    var idx3=Math.round(tt);
+    var val=bbOnset[idx3]+0.5*(bbOnset[idx3-1]||0)+0.5*(bbOnset[idx3+1]||0);
+    sum+=val;cnt++;
+    if(val>mean*1.5)cov++;
+   }
+   var ratio=cnt?(sum/cnt)/mean:0;
+   if(ratio>best.ratio)best={ratio:ratio,cov:cnt?cov/cnt:0};
+  }
+  return best;
+ }
+ function bbEta2(startSec,endSec){
+  var bins=16,sums=[],cnts=[],b5;
+  for(b5=0;b5<bins;b5++){sums.push(0);cnts.push(0);}
+  var sF=Math.max(0,Math.floor(startSec*envRate));
+  var eF=Math.min(frames,Math.floor(endSec*envRate));
+  if(eF-sF<envRate*4)return 0;
+  var mean=0,i6;
+  for(i6=sF;i6<eF;i6++)mean+=bbOnset[i6];
+  mean/=Math.max(1,eF-sF);
+  var varT=0;
+  for(i6=sF;i6<eF;i6++)varT+=(bbOnset[i6]-mean)*(bbOnset[i6]-mean);
+  varT/=Math.max(1,eF-sF);
+  if(varT<=1e-12)return 0;
+  for(i6=sF;i6<eF;i6++){
+   var phase=((i6%bbPeriod)+bbPeriod)%bbPeriod/bbPeriod;
+   var bin=Math.min(bins-1,Math.floor(phase*bins));
+   sums[bin]+=bbOnset[i6];cnts[bin]++;
+  }
+  var varB=0;
+  for(b5=0;b5<bins;b5++){
+   var binMean=cnts[b5]?sums[b5]/cnts[b5]:mean;
+   varB+=cnts[b5]/Math.max(1,eF-sF)*(binMean-mean)*(binMean-mean);
+  }
+  return varB/varT;
+ }
+ var bestFold=bbFold(0,analysedSec),bestEta=bbEta2(0,analysedSec);
+ for(var ws=0;ws+30<=analysedSec+0.01;ws+=7.5){
+  var wFold=bbFold(ws,ws+30);
+  if(wFold.ratio>bestFold.ratio)bestFold=wFold;
+  var wEta=bbEta2(ws,ws+30);
+  if(wEta>bestEta)bestEta=wEta;
+ }
+ var bbScores=[];
+ for(var bpm3=62;bpm3<=178;bpm3+=0.5){
+  var lag3=Math.round(envRate*60/bpm3),score3=0;
+  for(var j3=lag3;j3<frames;j3++)score3+=bbOnset[j3]*bbOnset[j3-lag3];
+  bbScores.push(score3/Math.max(1,frames-lag3));
+ }
+ var sortedBb=bbScores.slice().sort(function(x,y){return x-y;});
+ var medianBb=sortedBb.length?sortedBb[Math.floor(sortedBb.length/2)]:0;
+ var maxBb=sortedBb.length?sortedBb[sortedBb.length-1]:0;
+ var bbAutoRatio=medianBb>1e-12?maxBb/medianBb:1;
+ var foldScore=0.75*clamp((bestFold.ratio-1.5)/4,0,1)
+  +0.25*clamp((bestFold.cov-0.3)/0.6,0,1);
+ var autoScore=clamp(Math.log(Math.max(1,bbAutoRatio))/Math.log(20),0,1);
+ var etaScore=clamp(bestEta/0.15,0,1);
+ // smooth/noise-like audio has tiny log-energy onsets however it is folded
+ var magScore=clamp((Math.log(bbOnsetMean+1e-9)-Math.log(0.015))
+  /(Math.log(0.08)-Math.log(0.015)),0,1);
+ var beatConfidence=clamp((0.42*foldScore+0.33*autoScore+0.25*etaScore)
+  *(0.3+0.7*magScore),0,1);
+ var envMean=0;
+ for(var ei=0;ei<frames;ei++)envMean+=env[ei];
+ envMean/=Math.max(1,frames);
+ if(envMean<0.002)beatConfidence*=clamp(envMean/0.002,0,1); // near-silence has no beat
+ if(analysedSec<8)beatConfidence=Math.min(beatConfidence,0.39); // too short to trust
+ else if(analysedSec<15)beatConfidence=Math.min(beatConfidence,0.75);
  // key via chromagram (Goertzel on sampled frames)
  var chroma=new Float32Array(12),win=2048,frameCount=56;
  var startS=Math.floor(buffer.length*0.12),endS=Math.floor(buffer.length*0.88);
@@ -880,6 +916,8 @@ function analyseBuffer(buffer){
  var vocal=clamp(0.25+(zc/Math.max(1,zn))*1.4,0.1,0.9);
  var energy=clamp(0.25+ (rmsDb+24)/22 + (midSeg>intro?0.12:0),0.15,0.97);
  return{bpm:bestBpm,key:bestKey,downbeat:downbeat,rmsDb:rmsDb,energy:energy,vocal:vocal,
+  beatConfidence:beatConfidence,downbeatConfidence:downbeatConfidence,
+  beatWindowSec:Math.round(analysedSec),
   introEnergy:intro,outroEnergy:outro};
 }
 function addFiles(fileList){
@@ -889,7 +927,7 @@ function addFiles(fileList){
  if(!files.length){toast("No audio files found in that selection");return;}
  ensureCtx();
  toast("Analysing "+files.length+" song"+(files.length>1?"s":"")+" — BPM, key, energy…");
- var done=0,added=0;
+ var done=0,added=0,lowBeat=0;
  files.forEach(function(file){
   var reader=new FileReader();
   reader.onload=function(){
@@ -899,9 +937,12 @@ function addFiles(fileList){
      var title=file.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").trim();
      var track=makeTrack({title:title||file.name,artist:"Your file",bpm:a.bpm,key:a.key,
       duration:buffer.duration,energy:a.energy,vocal:a.vocal,rmsDb:a.rmsDb,
-      downbeat:a.downbeat,buffer:buffer,ready:true,isDemo:false,
+      downbeat:a.downbeat,beatConfidence:a.beatConfidence,
+      downbeatConfidence:a.downbeatConfidence,beatWindowSec:a.beatWindowSec,
+      buffer:buffer,ready:true,
       peaks:computePeaks(buffer,240,1),hue:(state.uid*47)%360});
      state.tracks.push(track);added++;
+     if(!beatMatchOn(track))lowBeat++;
     }catch(e){toast("Couldn't analyse "+file.name);}
     if(++done===files.length)finishAdd(added);
     renderAll();
@@ -918,7 +959,8 @@ function addFiles(fileList){
  function finishAdd(n){
   if(n>0){
    if(state.smart)organizeQueue(true);
-   toast(n+" song"+(n>1?"s":"")+" added"+(state.smart?" · smart-ordered for the smoothest mix":""));
+   toast(n+" song"+(n>1?"s":"")+" added"+(state.smart?" · smart-ordered for the smoothest mix":"")
+    +(lowBeat?" · "+lowBeat+" with beat-matching OFF (low confidence in first 90s, plain crossfade)":""));
   }
   renderAll();
  }
@@ -936,11 +978,11 @@ function startSource(deck,track,whenCtx,offsetPos,rate,gainVal){
  stopSource(deck,whenCtx);
  var src=actx.createBufferSource();
  src.buffer=track.buffer;
- src.loop=!!track.isDemo;
+ src.loop=false;
  src.playbackRate.value=rate;
  src.connect(deck.low);
  var bufDur=track.buffer.duration;
- var off=track.isDemo?((offsetPos%bufDur)+bufDur)%bufDur:clamp(offsetPos,0,Math.max(0,bufDur-0.05));
+ var off=clamp(offsetPos,0,Math.max(0,bufDur-0.05));
  src.start(whenCtx,off);
  deck.source=src;deck.track=track;deck.pos=offsetPos;deck.rate=rate;
  deck.startCtxTime=whenCtx;deck.lastT=actx.currentTime;deck.baseGain=track.baseGain;
@@ -979,7 +1021,7 @@ function play(){
  if(actx.state==="suspended")actx.resume();
  var track=state.tracks[state.current];
  if(!track){toast("Add songs first");return;}
- if(!track.ready||!track.buffer){toast("Demo songs are still rendering — one second…");return;}
+ if(!track.ready||!track.buffer){toast("That song is still loading — one second…");return;}
  if(!state.started){
   var deck=decks[state.active];
   resetDeckFx(deck);
@@ -1012,6 +1054,8 @@ function jumpTo(index){
  renderAll();
 }
 function pickPreset(fromTrack,toTrack){
+ // no confident beat on either side: never force a beat-matched transition
+ if(!beatMatchOn(fromTrack)||!beatMatchOn(toTrack))return plainCrossfadePreset();
  if(state.mode==="manual"&&state.selectedPreset)return state.selectedPreset;
  var pool=PRESETS.filter(function(p){return p.id!==state.lastPresetId;});
  if(state.mode==="random")return pool[Math.floor(Math.random()*pool.length)];
@@ -1036,6 +1080,8 @@ function pickPreset(fromTrack,toTrack){
   if(toTrack.energy>0.8)s+=p.cat==="Club"||p.cat==="EDM Drop"?10:0;
   if(fromTrack.bpm<100&&toTrack.bpm<106)s+=p.cat==="Hip-Hop"?12:0;
   if(state.favorites[p.id])s+=9;
+  // downbeat confidence: ranking signal only, never a gate
+  s+=((fromTrack.downbeatConfidence||0)+(toTrack.downbeatConfidence||0))/2*4;
   if(s>bestScore){bestScore=s;best=p;}
  });
  return best;
@@ -1077,29 +1123,46 @@ function startTransition(manual){
  if(!state.started){play();if(!state.started)return;}
  state.playing=true;
  var preset=pickPreset(fromTrack,toTrack);
- state.lastPresetId=preset.id;
+ var plain=preset.id==="plain-crossfade";
+ if(!plain)state.lastPresetId=preset.id;
  var outDeck=decks[state.active],inDeck=decks[otherDeck(state.active)];
  var now=actx.currentTime;
  var outBarNative=barDur(fromTrack);
  var curRate=outDeck.source?outDeck.source.playbackRate.value:1;
- // land on the next downbeat (bar 1), with a little breathing room
- var barsElapsed=(outDeck.pos-fromTrack.downbeat)/outBarNative;
- var nextBarPos=fromTrack.downbeat+Math.ceil(barsElapsed+0.02)*outBarNative;
- if((nextBarPos-outDeck.pos)/curRate<0.35)nextBarPos+=outBarNative;
- var startCtx=now+Math.max(0.05,(nextBarPos-outDeck.pos)/curRate);
- var effBars=clamp(state.bars*preset.barsFactor,0.125,32);
- var commonBpm=preset.tempoMode==="incoming"?toTrack.bpm
-  :preset.tempoMode==="outgoing"?fromTrack.bpm
-  :Math.sqrt(fromTrack.bpm*toTrack.bpm);
- // half/double-time pairs meet in the middle of the octave
- if(Math.abs(toTrack.bpm*2/fromTrack.bpm-1)<0.06)commonBpm=fromTrack.bpm;
- if(Math.abs(toTrack.bpm/(fromTrack.bpm*2)-1)<0.06)commonBpm=toTrack.bpm;
- var transDur=effBars*240/commonBpm;
+ var startCtx,effBars,commonBpm,transDur,inOffset,inRateTarget,outRateTarget;
+ if(plain){
+  // Beat-matching is OFF for this pair (low confidence in the first 90s):
+  // a plain timed crossfade at native tempo, starting now — no downbeat
+  // landing, no tempo forcing, no bass-swap timing pretending to a beat
+  // that was not confidently found.
+  startCtx=now+0.05;
+  transDur=clamp(state.bars*0.75,3,10);
+  effBars=transDur/barDur(toTrack);
+  commonBpm=toTrack.bpm;
+  inOffset=beatMatchOn(toTrack)?toTrack.downbeat:0;
+  if(inOffset>toTrack.duration-10)inOffset=0;
+  inRateTarget=1;
+  outRateTarget=1;
+ }else{
+  // land on the next downbeat (bar 1), with a little breathing room
+  var barsElapsed=(outDeck.pos-fromTrack.downbeat)/outBarNative;
+  var nextBarPos=fromTrack.downbeat+Math.ceil(barsElapsed+0.02)*outBarNative;
+  if((nextBarPos-outDeck.pos)/curRate<0.35)nextBarPos+=outBarNative;
+  startCtx=now+Math.max(0.05,(nextBarPos-outDeck.pos)/curRate);
+  effBars=clamp(state.bars*preset.barsFactor,0.125,32);
+  commonBpm=preset.tempoMode==="incoming"?toTrack.bpm
+   :preset.tempoMode==="outgoing"?fromTrack.bpm
+   :Math.sqrt(fromTrack.bpm*toTrack.bpm);
+  // half/double-time pairs meet in the middle of the octave
+  if(Math.abs(toTrack.bpm*2/fromTrack.bpm-1)<0.06)commonBpm=fromTrack.bpm;
+  if(Math.abs(toTrack.bpm/(fromTrack.bpm*2)-1)<0.06)commonBpm=toTrack.bpm;
+  transDur=effBars*240/commonBpm;
+  inOffset=toTrack.downbeat+preset.introSkip*barDur(toTrack);
+  if(inOffset>toTrack.duration-10)inOffset=toTrack.downbeat;
+  inRateTarget=clamp(commonBpm/toTrack.bpm,0.5,2);
+  outRateTarget=clamp(commonBpm/fromTrack.bpm,0.5,2);
+ }
  var endCtx=startCtx+transDur;
- var inOffset=toTrack.downbeat+preset.introSkip*barDur(toTrack);
- if(!toTrack.isDemo&&inOffset>toTrack.duration-10)inOffset=toTrack.downbeat;
- var inRateTarget=clamp(commonBpm/toTrack.bpm,0.5,2);
- var outRateTarget=clamp(commonBpm/fromTrack.bpm,0.5,2);
  resetDeckFx(inDeck,startCtx);
  var inStartRate=preset.spinUp?inRateTarget*0.25:inRateTarget;
  startSource(inDeck,toTrack,startCtx,inOffset,inStartRate,0);
@@ -1190,8 +1253,8 @@ function startTransition(manual){
   outDeck.revSend.gain.linearRampToValueAtTime(preset.reverb*0.85,endCtx);
   outDeck.revSend.gain.linearRampToValueAtTime(0,endCtx+3);
  }
- state.transitioning={preset:preset,fromDeck:outDeck.id,toDeck:inDeck.id,
-  startCtx:startCtx,endCtx:endCtx,nextIdx:nIdx,effBars:effBars,commonBpm:commonBpm};
+ state.transitioning={preset:preset,fromDeck:outDeck.id,toDeck:inDeck.id,plain:plain,
+  startCtx:startCtx,endCtx:endCtx,nextIdx:nIdx,effBars:effBars,commonBpm:commonBpm,transDur:transDur};
  state.nextPreset=null;
  renderAll();
 }
@@ -1211,7 +1274,7 @@ function finishTransition(){
 function mixPointPos(track){
  var transSec=state.bars*barDur(track);
  var p=track.duration-transSec-barDur(track);
- if(!track.isDemo)p=Math.max(p,track.duration*0.55);
+ p=Math.max(p,track.duration*0.55);
  return clamp(p,barDur(track)*2,track.duration-barDur(track));
 }
 /* ================= organizing ================= */
@@ -1233,6 +1296,7 @@ function organizeQueue(silent){
   var targetEnergy=0.42+0.5*Math.sin(Math.PI*Math.min(1,posFrac*1.08)); // rise, peak, cool down
   var bestI=0,bestScore=-1e9;
   pool.forEach(function(t,i){
+   // compat() folds downbeat confidence in as a ranking signal only
    var c=compat(last,t);
    var s=c.score*1.6-Math.abs(t.energy-targetEnergy)*38;
    // prefer a gentle upward BPM drift early, settling late
@@ -1264,10 +1328,16 @@ function sortQueue(kind){
 /* ================= rendering ================= */
 function badgesHtml(track){
  if(!track)return"";
- return '<span class="badge bpm">'+track.bpm.toFixed(track.bpm%1?1:0)+' BPM</span>'+
+ var on=beatMatchOn(track);
+ var checked=track.beatWindowSec?("first "+track.beatWindowSec+"s checked"):"first 90s checked";
+ return '<span class="badge bpm">'+(on?"":"~")+track.bpm.toFixed(track.bpm%1?1:0)+' BPM'+(on?"":" unconfirmed")+'</span>'+
   '<span class="badge key">'+esc(track.key.name)+' · '+track.key.camelot+'</span>'+
   '<span class="badge energy">'+energyLabel(track.energy)+' energy</span>'+
-  (track.source==="apple-preview"?'<span class="badge" style="color:#ffb3c8">Apple Music preview · full mix + DSP</span>':"")+
+  (on
+   ?'<span class="badge beat-on">Beat-match on · confidence '+beatPct(track)+' ('+checked+')</span>'
+   :'<span class="badge beat-off">Beat-matching OFF · low confidence '+beatPct(track)+' ('+checked+') — plain crossfade</span>')+
+  '<span class="badge downbeat" title="Ranking signal only — never switches beat-matching on or off">Downbeat '+Math.round((track.downbeatConfidence||0)*100)+'% · ranking only</span>'+
+  (track.source==="apple-preview"?'<span class="badge" style="color:#ffb3c8">Apple Music preview'+(on?" · full mix + DSP":" · DSP applies, plain crossfade")+'</span>':"")+
   (track.ready?"":'<span class="badge">loading…</span>');
 }
 function drawWave(canvas,track){
@@ -1288,7 +1358,9 @@ function drawWave(canvas,track){
   g.fillStyle="hsl("+hue+",85%,"+(38+peaks[i]*26)+"%)";
   g.fillRect(i*bw+0.5,(h-ph)/2,Math.max(1,bw-1),ph);
  }
- // beat grid: bar lines strong, beats faint
+ // beat grid: bar lines strong, beats faint — only when a confident beat
+ // was actually found; no fake grid over a low-confidence song
+ if(!beatMatchOn(track))return;
  var bar=barDur(track),beat=bar/4;
  g.fillStyle="rgba(255,255,255,0.05)";
  for(var t=track.downbeat%beat;t<track.duration;t+=beat){
@@ -1322,7 +1394,7 @@ function renderDeck(id){
 function renderQueue(){
  var list=$("queueList");
  $("queueCount").textContent="· "+state.tracks.length+" songs";
- if(!state.tracks.length){list.innerHTML='<div class="empty">No songs yet. Add files or load the demo songs.</div>';return;}
+ if(!state.tracks.length){list.innerHTML='<div class="empty"><b style="color:var(--txt)">No songs yet.</b><br>Tap <b style="color:var(--txt)">＋ Add songs</b> to pick audio files, or connect <b style="color:var(--txt)">Apple Music</b> above and add previews to the queue.</div>';return;}
  var html="";
  state.tracks.forEach(function(track,i){
   var cls=i===state.current?" current":(i===nextIndex(state.current)&&state.tracks.length>1?" nextup":"");
@@ -1397,13 +1469,19 @@ function renderNow(){
  var nIdx=state.transitioning?state.transitioning.nextIdx:nextIndex(state.current);
  var nxt=nIdx>=0?state.tracks[nIdx]:null;
  $("nowTitle").textContent=now?now.title:"—";
- $("nowBadges").innerHTML=now?' <span class="badge bpm">'+now.bpm.toFixed(now.bpm%1?1:0)+' BPM</span> <span class="badge key">'+esc(now.key.name)+" · "+now.key.camelot+"</span>":"";
+ $("nowBadges").innerHTML=now?' <span class="badge bpm">'+(beatMatchOn(now)?"":"~")+now.bpm.toFixed(now.bpm%1?1:0)+' BPM</span> <span class="badge key">'+esc(now.key.name)+" · "+now.key.camelot+"</span>"+(beatMatchOn(now)?"":' <span class="badge beat-off">Beat-matching OFF · '+beatPct(now)+'</span>'):"";
  $("nextTitle").textContent=nxt?nxt.title:"—";
- $("nextBadges").innerHTML=nxt?' <span class="badge bpm">'+nxt.bpm.toFixed(nxt.bpm%1?1:0)+' BPM</span> <span class="badge key">'+esc(nxt.key.name)+" · "+nxt.key.camelot+"</span>":"";
+ $("nextBadges").innerHTML=nxt?' <span class="badge bpm">'+(beatMatchOn(nxt)?"":"~")+nxt.bpm.toFixed(nxt.bpm%1?1:0)+' BPM</span> <span class="badge key">'+esc(nxt.key.name)+" · "+nxt.key.camelot+"</span>"+(beatMatchOn(nxt)?"":' <span class="badge beat-off">Beat-matching OFF · '+beatPct(nxt)+'</span>'):"";
+ var plainNext=!!(now&&nxt&&(!beatMatchOn(now)||!beatMatchOn(nxt)));
+ $("mixBtnSub").textContent=!now?"add songs or Apple Music previews first"
+  :!nxt?"add another song to mix into"
+  :plainNext?"plain crossfade — beat-matching off (low confidence)":"perfect transition on the next bar";
+ if(!now)$("countdown").textContent="Add songs or connect Apple Music to start.";
+ $("stickyMix").textContent=plainNext?"CROSSFADE →":"MIX NOW →";
  $("playBtn").textContent=state.playing?"⏸":"▶";
  $("stickyPlay").textContent=state.playing?"⏸":"▶";
  $("stickyInfo").textContent=now?(state.playing?"▶ ":"")+now.title+" · "+now.bpm.toFixed(0)+" BPM · "+now.key.camelot:"Add songs to start";
- $("mixBtn").disabled=!!state.transitioning;
+ $("mixBtn").disabled=!!state.transitioning||!now||!nxt;
  $("stickybar").style.display=state.playing?"flex":"none";
 }
 function renderAll(){renderDeck("A");renderDeck("B");renderQueue();renderPresets();renderNow();}
@@ -1435,12 +1513,17 @@ function frame(){
   $(pre+"Rate").textContent=deck&&deck.source&&deck.track===track&&Math.abs(deck.rate-1)>0.005?
    (track.bpm*deck.rate).toFixed(1)+" BPM (tempo "+(deck.rate>1?"+":"")+((deck.rate-1)*100).toFixed(1)+"%)":"";
  });
- // beat dots
+ // beat dots — dark when beat-matching is off for this song
  if(activeTrack&&state.started){
-  var beatPos=((activeDeck.pos-activeTrack.downbeat)/(60/activeTrack.bpm))%4;
-  if(beatPos<0)beatPos+=4;
-  var dots=$("beats").children,cur=Math.floor(beatPos);
-  for(var i=0;i<4;i++)dots[i].className=i===cur?("on"+(cur===0?" down":"")):"";
+  var dots=$("beats").children;
+  if(beatMatchOn(activeTrack)){
+   var beatPos=((activeDeck.pos-activeTrack.downbeat)/(60/activeTrack.bpm))%4;
+   if(beatPos<0)beatPos+=4;
+   var cur=Math.floor(beatPos);
+   for(var i=0;i<4;i++)dots[i].className=i===cur?("on"+(cur===0?" down":"")):"";
+  }else{
+   for(var i2=0;i2<4;i2++)dots[i2].className="";
+  }
  }
  // transition progress / countdown / auto-mix scheduling
  var cd=$("countdown"),prog=$("mixProgress"),xf=$("xfade");
@@ -1448,7 +1531,9 @@ function frame(){
   var tr=state.transitioning;
   var p=clamp((now-tr.startCtx)/(tr.endCtx-tr.startCtx),0,1);
   var barsLeft=Math.max(0,(1-p)*tr.effBars);
-  if(now<tr.startCtx){
+  if(tr.plain){
+   cd.innerHTML='Plain crossfade — <span class="tname">beat-matching off</span> (low confidence in first 90s) · '+Math.max(0,(1-p)*(tr.transDur||0)).toFixed(1)+'s to go · no forced transition';
+  }else if(now<tr.startCtx){
    cd.innerHTML='Mixing on the next bar with <span class="tname">'+esc(tr.preset.name)+'</span> · '+tr.effBars+' bars at '+tr.commonBpm.toFixed(1)+' BPM';
   }else{
    cd.innerHTML='🎚 Mixing: <span class="tname">'+esc(tr.preset.name)+'</span> ('+esc(tr.preset.cat)+') · '+barsLeft.toFixed(1)+' bars to go · landing on bar 1';
@@ -1467,9 +1552,12 @@ function frame(){
    startTransition(false);
   }else if(nIdx>=0&&state.tracks[nIdx]){
    var nxt=state.tracks[nIdx],c=compat(activeTrack,nxt);
-   cd.innerHTML="Next mix in <b>"+Math.max(0,barsToMix).toFixed(0)+" bars</b> → "+esc(nxt.title)
+   cd.innerHTML=(c.plain
+     ?"Next change in <b>"+fmtTime(Math.max(0,secsToMix))+"</b> → "+esc(nxt.title)
+     :"Next mix in <b>"+Math.max(0,barsToMix).toFixed(0)+" bars</b> → "+esc(nxt.title))
     +" · "+c.word.toLowerCase()+" ("+esc(c.reason)+")"
-    +(state.mode==="auto"?" · Auto will pick the transition":state.mode==="random"?" · random transition":" · "+esc(state.selectedPreset?state.selectedPreset.name:"pick a transition below"));
+    +(c.plain?" · plain crossfade, no forced transition"
+     :state.mode==="auto"?" · Auto will pick the transition":state.mode==="random"?" · random transition":" · "+esc(state.selectedPreset?state.selectedPreset.name:"pick a transition below"));
    prog.style.width=clamp(activeDeck.pos/mp*100,0,100)+"%";
   }else{
    cd.textContent="Last song — add more or turn Repeat queue on.";
@@ -1647,7 +1735,9 @@ function addApplePreview(song){
   var track=makeTrack({title:a.name||"Apple Music preview",
    artist:(a.artistName||"Apple Music")+" · 30s preview",
    bpm:an.bpm,key:an.key,duration:buffer.duration,energy:an.energy,vocal:an.vocal,
-   rmsDb:an.rmsDb,downbeat:an.downbeat,buffer:buffer,ready:true,isDemo:false,
+   rmsDb:an.rmsDb,downbeat:an.downbeat,beatConfidence:an.beatConfidence,
+   downbeatConfidence:an.downbeatConfidence,beatWindowSec:an.beatWindowSec,
+   buffer:buffer,ready:true,
    peaks:computePeaks(buffer,240,1),hue:(state.uid*47)%360,
    artwork:appleArtwork(a,200),appleId:song.id,source:"apple-preview"});
   state.tracks.push(track);
@@ -1662,7 +1752,9 @@ function applePreviewToQueue(song){
   apple.busy=false;
   if(state.smart)organizeQueue(true);
   renderAll();
-  toast("Added “"+track.title+"” · "+track.bpm.toFixed(0)+" BPM · "+track.key.name+" "+track.key.camelot+" — mixes and DSPs fully apply");
+  toast(beatMatchOn(track)
+   ?"Added “"+track.title+"” · "+track.bpm.toFixed(0)+" BPM · "+track.key.name+" "+track.key.camelot+" · beat confidence "+beatPct(track)+" — mixes and DSPs fully apply"
+   :"Added “"+track.title+"” · beat-matching OFF — low beat confidence "+beatPct(track)+" in the preview, so it crossfades plainly; DSPs still apply");
  }).catch(function(err){
   apple.busy=false;
   toast("Couldn't add preview: "+(err&&err.message?err.message:"unknown error"));
@@ -1833,16 +1925,13 @@ $("appleNow").addEventListener("click",function(e){
 /* ================= events ================= */
 $("addBtn").addEventListener("click",function(){$("fileInput").click();});
 $("fileInput").addEventListener("change",function(e){addFiles(e.target.files);e.target.value="";});
-$("demoBtn").addEventListener("click",function(){
- state.tracks=state.tracks.filter(function(t){return!t.isDemo;});
- loadDemos(true);toast("Demo songs loading — a harmonic journey, 96 → 124 BPM");
-});
 $("playBtn").addEventListener("click",togglePlay);
 $("stickyPlay").addEventListener("click",togglePlay);
 $("mixBtn").addEventListener("click",function(){startTransition(true);});
 $("stickyMix").addEventListener("click",function(){startTransition(true);});
 $("nextBtn").addEventListener("click",function(){startTransition(true);});
 $("prevBtn").addEventListener("click",function(){
+ if(!state.tracks.length){toast("Add songs or Apple Music previews first");return;}
  var deck=decks[state.active];
  if(state.started&&deck&&deck.pos>4){jumpTo(state.current);return;}
  var prev=state.current-1;
@@ -1877,14 +1966,10 @@ $("organizeBtn").addEventListener("click",function(){organizeQueue(false);});
 $("sortBpmBtn").addEventListener("click",function(){sortQueue("bpm");});
 $("sortKeyBtn").addEventListener("click",function(){sortQueue("key");});
 $("clearBtn").addEventListener("click",function(){
- var mine=state.tracks.filter(function(t){return!t.isDemo;}).length;
- if(!mine){toast("No added songs to clear — demos stay");return;}
- var cur=state.tracks[state.current];
- state.tracks=state.tracks.filter(function(t){return t.isDemo;});
- if(!cur.isDemo){state.current=0;state.started=false;state.playing=false;state.transitioning=null;
-  if(actx){stopSource(decks.A);stopSource(decks.B);}}
- else state.current=Math.max(0,state.tracks.indexOf(cur));
- toast("Your songs cleared");
+ if(!state.tracks.length){toast("Queue is already empty");return;}
+ state.tracks=[];state.current=0;state.started=false;state.playing=false;state.transitioning=null;
+ if(actx){stopSource(decks.A);stopSource(decks.B);}
+ toast("Queue cleared — add songs or Apple Music previews");
  renderAll();
 });
 $("queueList").addEventListener("click",function(e){
@@ -2026,7 +2111,7 @@ document.addEventListener("keydown",function(e){
 
 /* ================= init ================= */
 renderDsps();
-loadDemos();
+renderAll();
 requestAnimationFrame(frame);
 </script>
 </body>
