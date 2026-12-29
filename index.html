@@ -49,7 +49,13 @@ h2{font-size:17px;margin:26px 0 4px;letter-spacing:.01em}
 .badge.bpm{color:#ffd9c9}.badge.key{color:#bdeffb}.badge.energy{color:#ffe9b0}
 .badge.beat-on{color:#b7f4d8;border-color:#1f5c44}
 .badge.beat-off{color:#ffd7de;border-color:#7a2b3d;background:#33141d}
+.badge.stability-on{color:#b7f4d8;border-color:#1f5c44}
+.badge.stability-off{color:#ffe1a0;border-color:#6b4d14;background:#2b2110}
 .badge.downbeat{color:#cfc9ec}
+.loadline{display:flex;align-items:center;gap:9px;color:var(--dim);font-size:13px;font-weight:650;margin:0 0 12px;min-height:20px}
+.loadline i{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:var(--green);box-shadow:0 0 9px rgba(52,211,153,.75)}
+.loadline.busy i{background:var(--amber);box-shadow:0 0 9px rgba(255,176,32,.8)}
+.loadline.warn i{background:var(--red);box-shadow:0 0 9px rgba(251,77,109,.8)}
 .wave{position:relative;height:84px;background:#0d0d16;border:1px solid #222236;border-radius:12px;overflow:hidden;cursor:pointer}
 .wave canvas{position:absolute;inset:0;width:100%;height:100%}
 .playhead{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.8);left:0;pointer-events:none}
@@ -189,13 +195,14 @@ input[type=range].vol{width:130px;accent-color:var(--acc);height:36px}
 <body>
 <div class="wrap">
  <div class="topbar">
-  <div class="lede"><b>Pyro-style auto DJ.</b> Add your songs — each one is analysed on this device for BPM, key and energy, then mixed into the next on the bar, beat-matched, with the bass swapped like a real DJ. Timing is checked across up to the first 90 seconds: if no confident beat is found, beat-matching is labelled <b>OFF</b> and that song crossfades plainly instead of forcing a mix.</div>
+  <div class="lede"><b>Pyro-style auto DJ.</b> Add your songs — each one is analysed on this device for BPM, tempo stability, beat confidence, key and energy, then mixed into the next on the bar, beat-matched, with the bass swapped like a real DJ. Timing is checked across up to the first 90 seconds: if the pulse is weak or the tempo does not hold steady, it says <b>no steady pulse</b>, beat-matching is labelled <b>OFF</b>, and that song crossfades plainly instead of forcing a mix.</div>
   <div class="actions">
    <button class="btn primary" id="addBtn">＋ Add songs</button>
    <button class="btn" id="appleJumpBtn">Apple Music</button>
   </div>
  </div>
  <input type="file" id="fileInput" accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg" multiple hidden>
+ <div class="loadline busy" id="loadLine" role="status"><i></i><span id="loadLineText">Loading Pyro…</span></div>
 
  <section class="decks" aria-label="Decks">
   <div class="deck" id="deckA" data-deck="A">
@@ -278,7 +285,7 @@ input[type=range].vol{width:130px;accent-color:var(--acc);height:36px}
   <div class="apple-now" id="appleNow" role="status"></div>
   <div class="apple-results" id="appleResults"></div>
 
-  <div class="apple-limits"><b>Honest limits, straight up:</b> Apple Music full songs are DRM-protected. A web page cannot read their audio, so there is <b>no BPM/key detection, no beat-matching, and no FR911 / AZ8440 / .eel DSP</b> on a full Apple Music stream — anyone claiming otherwise in a browser is faking it. Moving between a full Apple Music song and your mix uses a timed volume crossfade with an echo tail on the local side. The <b>30-second previews and your own files</b> are real audio, so those get the full treatment: analysis, bar-matched transitions, and every DSP — unless beat confidence in the checked window is low, in which case beat-matching is labelled OFF and that song crossfades plainly instead of forcing a mix.</div>
+  <div class="apple-limits"><b>Honest limits, straight up:</b> Apple Music full songs are DRM-protected. A web page cannot read their audio, so there is <b>no BPM/key detection, no beat-matching, and no FR911 / AZ8440 / .eel DSP</b> on a full Apple Music stream — anyone claiming otherwise in a browser is faking it. Moving between a full Apple Music song and your mix uses a timed volume crossfade with an echo tail on the local side. The <b>30-second previews and your own files</b> are real audio, so those get the full treatment: analysis, bar-matched transitions, and every DSP — unless beat confidence or tempo stability in the checked window is low, in which case it is labelled no steady pulse, beat-matching is OFF, and that song crossfades plainly instead of forcing a mix.</div>
 
   <details>
    <summary>How do I get a MusicKit developer token?</summary>
@@ -294,7 +301,7 @@ input[type=range].vol{width:130px;accent-color:var(--acc);height:36px}
  </section>
 
  <h2>Queue <span id="queueCount" style="color:var(--dim);font-size:14px"></span></h2>
- <p class="sub">Every song shows its BPM and key (with Camelot code), plus its beat confidence from up to the first 90 seconds. Low confidence means beat-matching is <b style="color:var(--txt)">OFF</b> for that song — plain crossfade, no forced transition. Downbeat confidence is shown for ranking only; it never switches beat-matching on or off. The dot between songs tells you how clean the mix will be. Reorder with the arrows — compatibility updates live.</p>
+ <p class="sub">Every song shows its BPM and key (with Camelot code), plus separate <b style="color:var(--txt)">tempo stability</b> and <b style="color:var(--txt)">beat confidence</b> scores from up to the first 90 seconds. If either is low, the song is labelled <b style="color:var(--txt)">no steady pulse</b> and beat-matching is <b style="color:var(--txt)">OFF</b> — plain crossfade, no forced transition. Downbeat confidence is shown for ranking only; it never switches beat-matching on or off. The dot between songs tells you how clean the mix will be. Reorder with the arrows — compatibility updates live.</p>
  <div class="actions" style="margin-bottom:12px">
   <button class="btn primary" id="organizeBtn">✦ Organize for best playback</button>
   <button class="btn" id="sortBpmBtn">Sort by BPM</button>
@@ -304,7 +311,7 @@ input[type=range].vol{width:130px;accent-color:var(--acc);height:36px}
  <div class="queue" id="queueList"></div>
 
  <h2>Transition library <span id="presetCount" style="color:var(--dim);font-size:14px"></span></h2>
- <p class="sub">Over a hundred real, different mixes — different lengths, curves, bass-swap timing, filter sweeps, echo throws, rolls, brakes and cuts. <b style="color:var(--txt)">Auto</b> picks the best one for each song pair from the BPM gap, key match, energy and vocals, and never repeats the same one twice in a row. One honest exception: if either song has low beat confidence in its first 90 seconds, beat-matching is off and the pair gets a plain crossfade instead of a forced transition. Tap any transition to make it your pick, star your favourites.</p>
+ <p class="sub">Over a hundred real, different mixes — different lengths, curves, bass-swap timing, filter sweeps, echo throws, rolls, brakes and cuts. <b style="color:var(--txt)">Auto</b> picks the best one for each song pair from the BPM gap, key match, energy and vocals, and never repeats the same one twice in a row. One honest exception: if either song has low beat confidence or low tempo stability in its first 90 seconds, it has no steady pulse to match, beat-matching is off, and the pair gets a plain crossfade instead of a forced transition — even in Random or My pick mode. Tap any transition to make it your pick, star your favourites.</p>
  <div class="preset-tools">
   <input class="search" id="presetSearch" type="search" placeholder="Search transitions… (echo, brake, vocal, drop)">
   <button class="btn" id="randomPresetBtn">🎲 Surprise me</button>
@@ -337,6 +344,25 @@ function fmtTime(s){if(!isFinite(s)||s<0)s=0;var m=Math.floor(s/60),ss=Math.floo
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 var toastTimer=null;
 function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},3200);}
+function setLoadLine(msg,kind){
+ var line=$("loadLine"),text=$("loadLineText");
+ if(!line||!text)return;
+ text.textContent=msg;
+ line.className="loadline"+(kind?" "+kind:"");
+}
+/* Older Safari/WebKit fallbacks: the player itself is plain ES5, so only
+   patch the few DOM helpers it uses and feature-check the rest. */
+if(window.Element&&!Element.prototype.closest){
+ Element.prototype.closest=function(sel){
+  var el=this;
+  while(el&&el.nodeType===1){
+   if((el.matches||el.webkitMatchesSelector||el.msMatchesSelector).call(el,sel))return el;
+   el=el.parentElement||el.parentNode;
+  }
+  return null;
+ };
+}
+if(!Math.log10)Math.log10=function(x){return Math.log(x)/Math.LN10;};
 
 /* ================= music theory ================= */
 var NOTE_NAMES=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
@@ -363,30 +389,50 @@ function bpmRelation(a,b){
  var score=ap<2?100:ap<4?92:ap<6?80:ap<9?62:ap<13?42:22;
  return{score:score,pct:pct,label:(pct>=0?"+":"")+pct.toFixed(1)+"% BPM"};
 }
-/* Beat confidence is measured over up to the first 90 seconds of a song.
-   Below the threshold there is no confident beat to match, so beat-matching
-   is OFF for that song and it crossfades plainly — never a forced mix.
+/* Two separate scores, both measured over up to the first 90 seconds:
+   beat confidence (is there a clear pulse at the detected tempo?) and
+   BPM stability (does that tempo actually hold across the checked
+   windows, or does it drift / disappear?). Either one below threshold
+   means no steady pulse to match, so beat-matching is OFF for that song
+   and it crossfades plainly — never a forced mix, in any picker mode.
    Downbeat confidence is a ranking signal only: it nudges ordering and
    Auto's preset choice, and never gates beat-matching. */
 var BEAT_CONF_THRESHOLD=0.40;
+var BPM_STABILITY_THRESHOLD=0.50;
 function beatConf(track){return track&&track.beatConfidence!=null?track.beatConfidence:0;}
-function beatMatchOn(track){return beatConf(track)>=BEAT_CONF_THRESHOLD;}
+function bpmStability(track){return track&&track.bpmStability!=null?track.bpmStability:0;}
+function beatMatchOn(track){
+ return beatConf(track)>=BEAT_CONF_THRESHOLD&&bpmStability(track)>=BPM_STABILITY_THRESHOLD;
+}
 function beatPct(track){return Math.round(beatConf(track)*100)+"%";}
+function stabilityPct(track){return Math.round(bpmStability(track)*100)+"%";}
+function pulseLabel(track){
+ if(beatMatchOn(track))return"Steady pulse";
+ if(beatConf(track)<BEAT_CONF_THRESHOLD)return"No steady pulse found";
+ if(bpmStability(track)<BPM_STABILITY_THRESHOLD)return"Tempo not steady";
+ return"Weak pulse";
+}
+function pulseScores(track){
+ return"stability "+stabilityPct(track)+" · confidence "+beatPct(track);
+}
 function plainCrossfadePreset(){
  return{id:"plain-crossfade",name:"Plain crossfade",cat:"Beat-matching off",
   curve:"sCurve",barsFactor:1,bassSwapAt:0.5,bassCut:0,filterType:"none",filterDepth:0,
   echo:0,reverb:0,rollBeats:0,brake:0,spinUp:0,cutPattern:0,vocalDuck:0,
   tempoMode:"none",introSkip:0,tempoRamp:1,
-  desc:"low beat confidence — plain crossfade, no forced beat-match"};
+  desc:"no steady pulse — plain crossfade, no forced beat-match"};
 }
 function compat(a,b){
  var k=keyRelation(a.key,b.key), t=bpmRelation(a.bpm,b.bpm);
- // downbeat confidence: ranking signal only, a small nudge to the score
+ // downbeat confidence: ranking signal only, a small nudge to the score;
+ // steadier tempos also rank a little higher when both sides can mix
  var downRank=Math.round(((a.downbeatConfidence||0)+(b.downbeatConfidence||0))/2*6);
- var score=Math.min(100,Math.round(k.score*0.55+t.score*0.45)+downRank);
+ var stabilityRank=Math.round(((bpmStability(a)+bpmStability(b))/2)*5);
+ var score=Math.min(100,Math.round(k.score*0.55+t.score*0.45)+downRank+stabilityRank);
  if(!beatMatchOn(a)||!beatMatchOn(b)){
+  var weak=!beatMatchOn(a)?a:b;
   return{score:Math.min(score,48),cls:"ok",word:"Beat-matching off — plain crossfade",
-   reason:"low beat confidence in first 90s ("+beatPct(a)+" → "+beatPct(b)+") · no forced transition",
+   reason:pulseLabel(weak).toLowerCase()+" ("+pulseScores(a)+" → "+pulseScores(b)+") · no forced transition",
    key:k,tempo:t,plain:true};
  }
  var cls=score>=78?"good":score>=55?"ok":"bad";
@@ -501,10 +547,23 @@ var dsps=DSP_DEFS.map(function(def){
 /* ================= audio engine ================= */
 var actx=null,mixBus=null,masterGain=null,limiter=null,sharedReverb=null,sharedReverbIn=null;
 var decks={A:null,B:null};
+var audioUnsupportedWarned=false;
 function ensureCtx(){
  if(actx){if(actx.state==="suspended"&&state.playing)actx.resume();return actx;}
  var AC=window.AudioContext||window.webkitAudioContext;
- actx=new AC();
+ if(!AC){
+  // Older browser without Web Audio: say so plainly instead of crashing.
+  if(!audioUnsupportedWarned){
+   audioUnsupportedWarned=true;
+   setLoadLine("This browser has no Web Audio, so Pyro cannot analyse or play songs here. Try a newer Safari/Chrome.","warn");
+   toast("Web Audio is not available in this browser");
+  }
+  return null;
+ }
+ try{actx=new AC();}catch(e){
+  setLoadLine("Audio could not start in this browser. Tap Add songs again, or try a newer Safari/Chrome.","warn");
+  return null;
+ }
  mixBus=actx.createGain();mixBus.gain.value=1;
  // shared reverb (generated impulse) for transition tails
  sharedReverb=actx.createConvolver();
@@ -683,6 +742,11 @@ function barDur(track){return 240/track.bpm;}
 function makeTrack(o){
  o.id=state.uid++;o.peaks=o.peaks||[];o.downbeat=o.downbeat||0;
  if(o.beatConfidence==null)o.beatConfidence=0; // unmeasured = no confident beat
+ if(o.bpmStability==null)o.bpmStability=0; // unmeasured = no steady pulse
+ if(o.bpmDrift==null)o.bpmDrift=0;
+ if(o.steadyWindows==null)o.steadyWindows=0;
+ if(o.checkedWindows==null)o.checkedWindows=0;
+ if(o.activeWindows==null)o.activeWindows=0;
  if(o.downbeatConfidence==null)o.downbeatConfidence=0; // ranking signal only
  if(o.beatWindowSec==null)o.beatWindowSec=0;
  o.baseGain=clamp(Math.pow(10,(-16-(o.rmsDb==null?-16:o.rmsDb))/20),0.45,1.7);
@@ -872,6 +936,85 @@ function analyseBuffer(buffer){
  if(envMean<0.002)beatConfidence*=clamp(envMean/0.002,0,1); // near-silence has no beat
  if(analysedSec<8)beatConfidence=Math.min(beatConfidence,0.39); // too short to trust
  else if(analysedSec<15)beatConfidence=Math.min(beatConfidence,0.75);
+ // ---- BPM stability over the same checked window ----
+ // Confidence alone can be fooled by one strong patch. Stability re-estimates
+ // the tempo in overlapping windows across the whole checked stretch and
+ // asks three things: do the local tempos agree with the song tempo, does a
+ // pulse actually cover most of the window (not just one patch after a long
+ // pulseless intro), and is each window's pulse periodic rather than noise.
+ // A drifting, rubato or ambient track scores low here even if a single
+ // window looked confident — and low stability means plain crossfade.
+ var bpmStability=0,bpmDrift=0,steadyWindows=0,checkedWindows=0,activeWindows=0;
+ var stabWinSec=analysedSec>=60?15:analysedSec>=24?10:analysedSec>=12?6:0;
+ if(stabWinSec&&bbOnsetMean>0){
+  var stabStarts=[],stabStart;
+  for(stabStart=0;stabStart+stabWinSec<=analysedSec+0.01;stabStart+=stabWinSec/2)
+   stabStarts.push(stabStart);
+  if(!stabStarts.length)stabStarts.push(0);
+  checkedWindows=stabStarts.length;
+  var stabWindows=stabStarts.map(function(startSec){
+   var sF=Math.max(0,Math.floor(startSec*envRate));
+   var eF=Math.min(frames,Math.floor((startSec+stabWinSec)*envRate));
+   var mean=0,meanSq=0,i7;
+   for(i7=sF;i7<eF;i7++){mean+=bbOnset[i7];meanSq+=bbOnset[i7]*bbOnset[i7];}
+   var n7=Math.max(1,eF-sF);
+   return{sF:sF,eF:eF,mean:mean/n7,meanSq:meanSq/n7};
+  });
+  var stabMeans=stabWindows.map(function(w){return w.mean;})
+   .sort(function(x,y){return y-x;});
+  var stabRef=stabMeans[Math.floor(stabMeans.length/4)]||0;
+  var activeThreshold=Math.max(0.006,stabRef*0.30);
+  var weightedAgreement=0,weightedStrength=0,weightTotal=0,deviations=[];
+  stabWindows.forEach(function(w){
+   if(w.mean<activeThreshold||w.eF-w.sF<envRate*4)return;
+   activeWindows++;
+   var bestLocal=bestBpm,bestAuto=-1,bestAutoRaw=0,rawAutos=[],factor;
+   for(factor=0.88;factor<=1.1201;factor+=0.005){
+    var cand=bestBpm*factor;
+    var lag7=Math.round(envRate*60/cand);
+    if(lag7<2||lag7>=w.eF-w.sF)continue;
+    var auto7=0,j7;
+    for(j7=w.sF+lag7;j7<w.eF;j7++)auto7+=bbOnset[j7]*bbOnset[j7-lag7];
+    auto7/=Math.max(1,w.eF-w.sF-lag7);
+    rawAutos.push(auto7);
+    // gentle preference for the song tempo, so neighbour-lag ambiguity
+    // does not invent drift that is not really there
+    var adjusted7=auto7*(1-0.10*Math.abs(Math.log(factor)/Math.log(1.12)));
+    if(adjusted7>bestAuto){bestAuto=adjusted7;bestAutoRaw=auto7;bestLocal=cand;}
+   }
+   var devPct=Math.abs(bestLocal/bestBpm-1)*100;
+   deviations.push(Math.abs(bestLocal-bestBpm));
+   var agreement=clamp(1-(devPct-0.4)/2.4,0,1); // <=0.4% full, >=2.8% none
+   if(agreement>=0.7)steadyWindows++;
+   // Pulse strength: a real beat is peaky (onsets concentrated, not a smooth
+   // swell — crest) and its lag stands out from neighbouring tempos
+   // (prominence). A pad can autocorrelate smoothly at any lag; it fails
+   // both checks, so it cannot pass as a steady tempo.
+   rawAutos.sort(function(x,y){return x-y;});
+   var medianAuto=rawAutos.length?rawAutos[Math.floor(rawAutos.length/2)]:0;
+   var prominence=bestAutoRaw/Math.max(medianAuto,1e-12);
+   var promScore=clamp(Math.log(Math.max(1,prominence))/Math.log(30),0,1);
+   var crest=w.meanSq/Math.max(w.mean*w.mean,1e-12);
+   var crestScore=clamp((crest-2.5)/4.5,0,1);
+   var strength=clamp(0.65*crestScore+0.35*promScore,0,1);
+   var weight=clamp(w.mean/activeThreshold,1,3);
+   weightedAgreement+=agreement*weight;
+   weightedStrength+=strength*weight;
+   weightTotal+=weight;
+  });
+  if(activeWindows&&weightTotal){
+   deviations.sort(function(x,y){return x-y;});
+   bpmDrift=deviations[Math.floor(deviations.length/2)]||0;
+   var coverage=activeWindows/Math.max(1,checkedWindows);
+   var coverageScore=clamp((coverage-0.35)/0.45,0,1);
+   bpmStability=clamp((weightedAgreement/weightTotal)
+    *(0.35+0.65*coverageScore)
+    *(0.25+0.75*(weightedStrength/weightTotal)),0,1);
+  }
+ }
+ if(envMean<0.002)bpmStability*=clamp(envMean/0.002,0,1);
+ if(analysedSec<8)bpmStability=Math.min(bpmStability,0.49); // too short to call steady
+ else if(analysedSec<15)bpmStability=Math.min(bpmStability,0.75);
  // key via chromagram (Goertzel on sampled frames)
  var chroma=new Float32Array(12),win=2048,frameCount=56;
  var startS=Math.floor(buffer.length*0.12),endS=Math.floor(buffer.length*0.88);
@@ -916,7 +1059,9 @@ function analyseBuffer(buffer){
  var vocal=clamp(0.25+(zc/Math.max(1,zn))*1.4,0.1,0.9);
  var energy=clamp(0.25+ (rmsDb+24)/22 + (midSeg>intro?0.12:0),0.15,0.97);
  return{bpm:bestBpm,key:bestKey,downbeat:downbeat,rmsDb:rmsDb,energy:energy,vocal:vocal,
-  beatConfidence:beatConfidence,downbeatConfidence:downbeatConfidence,
+  beatConfidence:beatConfidence,bpmStability:bpmStability,bpmDrift:bpmDrift,
+  steadyWindows:steadyWindows,checkedWindows:checkedWindows,activeWindows:activeWindows,
+  downbeatConfidence:downbeatConfidence,
   beatWindowSec:Math.round(analysedSec),
   introEnergy:intro,outroEnergy:outro};
 }
@@ -925,8 +1070,9 @@ function addFiles(fileList){
   return /^audio\//.test(f.type)||/\.(mp3|m4a|aac|wav|flac|ogg|aif|aiff)$/i.test(f.name);
  });
  if(!files.length){toast("No audio files found in that selection");return;}
- ensureCtx();
- toast("Analysing "+files.length+" song"+(files.length>1?"s":"")+" — BPM, key, energy…");
+ if(!ensureCtx())return;
+ setLoadLine("Analysing "+files.length+" song"+(files.length>1?"s":"")+" — BPM, tempo stability, confidence, key…","busy");
+ toast("Analysing "+files.length+" song"+(files.length>1?"s":"")+" — BPM, stability, key, energy…");
  var done=0,added=0,lowBeat=0;
  files.forEach(function(file){
   var reader=new FileReader();
@@ -938,6 +1084,8 @@ function addFiles(fileList){
      var track=makeTrack({title:title||file.name,artist:"Your file",bpm:a.bpm,key:a.key,
       duration:buffer.duration,energy:a.energy,vocal:a.vocal,rmsDb:a.rmsDb,
       downbeat:a.downbeat,beatConfidence:a.beatConfidence,
+      bpmStability:a.bpmStability,bpmDrift:a.bpmDrift,
+      steadyWindows:a.steadyWindows,checkedWindows:a.checkedWindows,activeWindows:a.activeWindows,
       downbeatConfidence:a.downbeatConfidence,beatWindowSec:a.beatWindowSec,
       buffer:buffer,ready:true,
       peaks:computePeaks(buffer,240,1),hue:(state.uid*47)%360});
@@ -957,10 +1105,13 @@ function addFiles(fileList){
   reader.readAsArrayBuffer(file);
  });
  function finishAdd(n){
+  setLoadLine(state.tracks.length
+   ?"Ready — "+state.tracks.length+" song"+(state.tracks.length>1?"s":"")+" in the queue. Steady-pulse songs beat-match; no-steady-pulse songs crossfade plainly."
+   :"Ready — add songs or Apple Music previews to start.");
   if(n>0){
    if(state.smart)organizeQueue(true);
    toast(n+" song"+(n>1?"s":"")+" added"+(state.smart?" · smart-ordered for the smoothest mix":"")
-    +(lowBeat?" · "+lowBeat+" with beat-matching OFF (low confidence in first 90s, plain crossfade)":""));
+    +(lowBeat?" · "+lowBeat+" with no steady pulse — beat-matching OFF, plain crossfade":""));
   }
   renderAll();
  }
@@ -1017,7 +1168,7 @@ function play(){
   toast("Apple Music is playing full — use “Crossfade back to the mix” in the Apple Music panel");
   return;
  }
- ensureCtx();
+ if(!ensureCtx())return;
  if(actx.state==="suspended")actx.resume();
  var track=state.tracks[state.current];
  if(!track){toast("Add songs first");return;}
@@ -1041,7 +1192,8 @@ function pause(){
 }
 function togglePlay(){state.playing?pause():play();}
 function jumpTo(index){
- ensureCtx();if(actx.state==="suspended")actx.resume();
+ if(!ensureCtx())return;
+ if(actx.state==="suspended")actx.resume();
  var track=state.tracks[index];
  if(!track||!track.ready){toast("That song is still loading");return;}
  state.transitioning=null;state.current=index;
@@ -1054,7 +1206,8 @@ function jumpTo(index){
  renderAll();
 }
 function pickPreset(fromTrack,toTrack){
- // no confident beat on either side: never force a beat-matched transition
+ // no steady pulse on either side (low confidence and/or low tempo
+ // stability): never force a beat-matched transition, whatever the mode
  if(!beatMatchOn(fromTrack)||!beatMatchOn(toTrack))return plainCrossfadePreset();
  if(state.mode==="manual"&&state.selectedPreset)return state.selectedPreset;
  var pool=PRESETS.filter(function(p){return p.id!==state.lastPresetId;});
@@ -1080,8 +1233,13 @@ function pickPreset(fromTrack,toTrack){
   if(toTrack.energy>0.8)s+=p.cat==="Club"||p.cat==="EDM Drop"?10:0;
   if(fromTrack.bpm<100&&toTrack.bpm<106)s+=p.cat==="Hip-Hop"?12:0;
   if(state.favorites[p.id])s+=9;
-  // downbeat confidence: ranking signal only, never a gate
+  // downbeat confidence: ranking signal only, never a gate. Steadier
+  // tempos can carry longer blends; borderline stability favours shorter,
+  // simpler moves even though it passed the gate.
   s+=((fromTrack.downbeatConfidence||0)+(toTrack.downbeatConfidence||0))/2*4;
+  var minStability=Math.min(bpmStability(fromTrack),bpmStability(toTrack));
+  if(minStability>=0.8)s+=p.barsFactor>=1?6:0;
+  else if(minStability<0.6){s+=p.barsFactor<=1?7:-7;s-=p.brake*10;s-=p.cutPattern?6:0;}
   if(s>bestScore){bestScore=s;best=p;}
  });
  return best;
@@ -1112,7 +1270,7 @@ function startTransition(manual){
   toast("Apple Music full playback is on — crossfade back to the mix first");
   return;
  }
- ensureCtx();
+ if(!ensureCtx())return;
  if(actx.state==="suspended")actx.resume();
  if(state.transitioning){toast("Already mixing — let it land");return;}
  var fromTrack=state.tracks[state.current];
@@ -1131,7 +1289,8 @@ function startTransition(manual){
  var curRate=outDeck.source?outDeck.source.playbackRate.value:1;
  var startCtx,effBars,commonBpm,transDur,inOffset,inRateTarget,outRateTarget;
  if(plain){
-  // Beat-matching is OFF for this pair (low confidence in the first 90s):
+  // Beat-matching is OFF for this pair (low confidence and/or low tempo
+  // stability in the first 90s — no steady pulse on one side):
   // a plain timed crossfade at native tempo, starting now — no downbeat
   // landing, no tempo forcing, no bass-swap timing pretending to a beat
   // that was not confidently found.
@@ -1329,16 +1488,26 @@ function sortQueue(kind){
 function badgesHtml(track){
  if(!track)return"";
  var on=beatMatchOn(track);
+ var stable=bpmStability(track)>=BPM_STABILITY_THRESHOLD;
  var checked=track.beatWindowSec?("first "+track.beatWindowSec+"s checked"):"first 90s checked";
+ var drift=track.bpmDrift!=null?" · ±"+track.bpmDrift.toFixed(1)+" BPM drift":"";
+ var windows=track.checkedWindows?(" · steady in "+(track.steadyWindows||0)+"/"+track.checkedWindows+" windows"):"";
  return '<span class="badge bpm">'+(on?"":"~")+track.bpm.toFixed(track.bpm%1?1:0)+' BPM'+(on?"":" unconfirmed")+'</span>'+
+  '<span class="badge '+(stable?"stability-on":"stability-off")+'" title="How well the tempo holds across the checked windows'+esc(windows)+'">Tempo stability '+stabilityPct(track)+drift+'</span>'+
   '<span class="badge key">'+esc(track.key.name)+' · '+track.key.camelot+'</span>'+
   '<span class="badge energy">'+energyLabel(track.energy)+' energy</span>'+
   (on
-   ?'<span class="badge beat-on">Beat-match on · confidence '+beatPct(track)+' ('+checked+')</span>'
-   :'<span class="badge beat-off">Beat-matching OFF · low confidence '+beatPct(track)+' ('+checked+') — plain crossfade</span>')+
+   ?'<span class="badge beat-on">Steady pulse · beat-match on · confidence '+beatPct(track)+' ('+checked+')</span>'
+   :'<span class="badge beat-off">'+pulseLabel(track)+' · beat-matching OFF · confidence '+beatPct(track)+' ('+checked+') — plain crossfade</span>')+
   '<span class="badge downbeat" title="Ranking signal only — never switches beat-matching on or off">Downbeat '+Math.round((track.downbeatConfidence||0)*100)+'% · ranking only</span>'+
   (track.source==="apple-preview"?'<span class="badge" style="color:#ffb3c8">Apple Music preview'+(on?" · full mix + DSP":" · DSP applies, plain crossfade")+'</span>':"")+
   (track.ready?"":'<span class="badge">loading…</span>');
+}
+function compactPulseBadge(track){
+ if(!track)return"";
+ return beatMatchOn(track)
+  ?' <span class="badge stability-on">stability '+stabilityPct(track)+' · confidence '+beatPct(track)+'</span>'
+  :' <span class="badge beat-off">'+pulseLabel(track)+' · stability '+stabilityPct(track)+' · confidence '+beatPct(track)+' · beat-matching OFF</span>';
 }
 function drawWave(canvas,track){
  var dpr=Math.min(2,window.devicePixelRatio||1);
@@ -1469,13 +1638,13 @@ function renderNow(){
  var nIdx=state.transitioning?state.transitioning.nextIdx:nextIndex(state.current);
  var nxt=nIdx>=0?state.tracks[nIdx]:null;
  $("nowTitle").textContent=now?now.title:"—";
- $("nowBadges").innerHTML=now?' <span class="badge bpm">'+(beatMatchOn(now)?"":"~")+now.bpm.toFixed(now.bpm%1?1:0)+' BPM</span> <span class="badge key">'+esc(now.key.name)+" · "+now.key.camelot+"</span>"+(beatMatchOn(now)?"":' <span class="badge beat-off">Beat-matching OFF · '+beatPct(now)+'</span>'):"";
+ $("nowBadges").innerHTML=now?' <span class="badge bpm">'+(beatMatchOn(now)?"":"~")+now.bpm.toFixed(now.bpm%1?1:0)+' BPM</span> <span class="badge key">'+esc(now.key.name)+" · "+now.key.camelot+"</span>"+compactPulseBadge(now):"";
  $("nextTitle").textContent=nxt?nxt.title:"—";
- $("nextBadges").innerHTML=nxt?' <span class="badge bpm">'+(beatMatchOn(nxt)?"":"~")+nxt.bpm.toFixed(nxt.bpm%1?1:0)+' BPM</span> <span class="badge key">'+esc(nxt.key.name)+" · "+nxt.key.camelot+"</span>"+(beatMatchOn(nxt)?"":' <span class="badge beat-off">Beat-matching OFF · '+beatPct(nxt)+'</span>'):"";
+ $("nextBadges").innerHTML=nxt?' <span class="badge bpm">'+(beatMatchOn(nxt)?"":"~")+nxt.bpm.toFixed(nxt.bpm%1?1:0)+' BPM</span> <span class="badge key">'+esc(nxt.key.name)+" · "+nxt.key.camelot+"</span>"+compactPulseBadge(nxt):"";
  var plainNext=!!(now&&nxt&&(!beatMatchOn(now)||!beatMatchOn(nxt)));
  $("mixBtnSub").textContent=!now?"add songs or Apple Music previews first"
   :!nxt?"add another song to mix into"
-  :plainNext?"plain crossfade — beat-matching off (low confidence)":"perfect transition on the next bar";
+  :plainNext?"plain crossfade — no steady pulse, beat-matching off":"perfect transition on the next bar";
  if(!now)$("countdown").textContent="Add songs or connect Apple Music to start.";
  $("stickyMix").textContent=plainNext?"CROSSFADE →":"MIX NOW →";
  $("playBtn").textContent=state.playing?"⏸":"▶";
@@ -1532,7 +1701,7 @@ function frame(){
   var p=clamp((now-tr.startCtx)/(tr.endCtx-tr.startCtx),0,1);
   var barsLeft=Math.max(0,(1-p)*tr.effBars);
   if(tr.plain){
-   cd.innerHTML='Plain crossfade — <span class="tname">beat-matching off</span> (low confidence in first 90s) · '+Math.max(0,(1-p)*(tr.transDur||0)).toFixed(1)+'s to go · no forced transition';
+   cd.innerHTML='Plain crossfade — <span class="tname">no steady pulse</span> (low stability/confidence in first 90s) · '+Math.max(0,(1-p)*(tr.transDur||0)).toFixed(1)+'s to go · no forced transition';
   }else if(now<tr.startCtx){
    cd.innerHTML='Mixing on the next bar with <span class="tname">'+esc(tr.preset.name)+'</span> · '+tr.effBars+' bars at '+tr.commonBpm.toFixed(1)+' BPM';
   }else{
@@ -1710,7 +1879,9 @@ function renderAppleResults(){
  $("appleResults").innerHTML=html||'<div class="empty">No results — try another search.</div>';
 }
 function decodeAudio(arrayBuffer){
+ if(!window.Promise)return null;
  return new Promise(function(resolve,reject){
+  if(!actx){reject(new Error("Web Audio is not available in this browser"));return;}
   var settled=false;
   function ok(buf){if(!settled){settled=true;resolve(buf);}}
   function bad(e){if(!settled){settled=true;reject(e||new Error("decode failed"));}}
@@ -1726,7 +1897,10 @@ function addApplePreview(song){
   return Promise.reject(new Error("no preview for "+(a.name||"that song")));
  var dupe=state.tracks.some(function(t){return t.appleId===song.id&&t.source==="apple-preview";});
  if(dupe)return Promise.reject(new Error("“"+(a.name||"That song")+"” preview is already in the queue"));
- ensureCtx();
+ if(!ensureCtx())return Promise.reject(new Error("Web Audio is not available in this browser"));
+ if(!window.fetch||!window.Promise)
+  return Promise.reject(new Error("this older browser cannot fetch previews — add your own song files instead"));
+ setLoadLine("Analysing Apple Music preview — BPM, tempo stability, confidence, key…","busy");
  return fetch(a.previews[0].url).then(function(r){
   if(!r.ok)throw new Error("preview download failed ("+r.status+")");
   return r.arrayBuffer();
@@ -1736,6 +1910,8 @@ function addApplePreview(song){
    artist:(a.artistName||"Apple Music")+" · 30s preview",
    bpm:an.bpm,key:an.key,duration:buffer.duration,energy:an.energy,vocal:an.vocal,
    rmsDb:an.rmsDb,downbeat:an.downbeat,beatConfidence:an.beatConfidence,
+   bpmStability:an.bpmStability,bpmDrift:an.bpmDrift,
+   steadyWindows:an.steadyWindows,checkedWindows:an.checkedWindows,activeWindows:an.activeWindows,
    downbeatConfidence:an.downbeatConfidence,beatWindowSec:an.beatWindowSec,
    buffer:buffer,ready:true,
    peaks:computePeaks(buffer,240,1),hue:(state.uid*47)%360,
@@ -1747,16 +1923,18 @@ function addApplePreview(song){
 function applePreviewToQueue(song){
  if(apple.busy)return;
  apple.busy=true;
- toast("Fetching preview and analysing BPM + key…");
+ toast("Fetching preview and analysing BPM, stability + key…");
  addApplePreview(song).then(function(track){
   apple.busy=false;
+  setLoadLine("Ready — "+state.tracks.length+" song"+(state.tracks.length>1?"s":"")+" in the queue.");
   if(state.smart)organizeQueue(true);
   renderAll();
   toast(beatMatchOn(track)
-   ?"Added “"+track.title+"” · "+track.bpm.toFixed(0)+" BPM · "+track.key.name+" "+track.key.camelot+" · beat confidence "+beatPct(track)+" — mixes and DSPs fully apply"
-   :"Added “"+track.title+"” · beat-matching OFF — low beat confidence "+beatPct(track)+" in the preview, so it crossfades plainly; DSPs still apply");
+   ?"Added “"+track.title+"” · "+track.bpm.toFixed(0)+" BPM · "+track.key.name+" "+track.key.camelot+" · "+pulseScores(track)+" — mixes and DSPs fully apply"
+   :"Added “"+track.title+"” · "+pulseLabel(track).toLowerCase()+" ("+pulseScores(track)+") — beat-matching OFF, so it crossfades plainly; DSPs still apply");
  }).catch(function(err){
   apple.busy=false;
+  setLoadLine("Ready — add songs or Apple Music previews to start.");
   toast("Couldn't add preview: "+(err&&err.message?err.message:"unknown error"));
  });
 }
@@ -1923,7 +2101,11 @@ $("appleNow").addEventListener("click",function(e){
 });
 
 /* ================= events ================= */
-$("addBtn").addEventListener("click",function(){$("fileInput").click();});
+$("addBtn").addEventListener("click",function(){
+ var ctx=ensureCtx();
+ if(ctx&&ctx.state==="suspended")ctx.resume();
+ $("fileInput").click();
+});
 $("fileInput").addEventListener("change",function(e){addFiles(e.target.files);e.target.value="";});
 $("playBtn").addEventListener("click",togglePlay);
 $("stickyPlay").addEventListener("click",togglePlay);
@@ -2112,6 +2294,10 @@ document.addEventListener("keydown",function(e){
 /* ================= init ================= */
 renderDsps();
 renderAll();
+if(window.AudioContext||window.webkitAudioContext)
+ setLoadLine("Ready — queue starts empty. Add songs or Apple Music previews; each gets BPM, tempo stability and confidence scores.");
+else
+ setLoadLine("This browser has no Web Audio, so Pyro cannot analyse or play songs here. Try a newer Safari/Chrome.","warn");
 requestAnimationFrame(frame);
 </script>
 </body>
